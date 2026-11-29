@@ -1,26 +1,39 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Minus, Percent, Plus, Search, ShoppingBasket, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, ChefHat, Minus, Percent, Plus, Search, ShoppingBasket, Star, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
+import { useNavigate, useParams } from 'react-router-dom'
 import BillActions from '../components/BillActions'
 import Modal from '../components/Modal'
 import PayDialog from '../components/PayDialog'
 import { PortionDialog, WeightDialog } from '../components/QuantityDialogs'
-import { gramsText } from '../core/format'
 import { computeBill, lineGross } from '../core/billing'
-import { priceLabel } from '../core/format'
+import { gramsText, priceLabel } from '../core/format'
+import { kotText } from '../core/kot'
 import { formatRupees } from '../core/money'
-import type { Bill, CartLine, Item, Shop } from '../core/types'
+import { kitchenDelta } from '../core/order'
+import type { Bill, CartLine, DiningTable, Item, Shop } from '../core/types'
 import { db } from '../db/db'
-import { loadPrinterSettings, printBill } from '../platform'
-import { useCart } from '../store/cart'
+import { moveOrder, nextKotNumber, tableOrder } from '../db/tables'
+import { loadPrinterSettings, printBill, printText } from '../platform'
+import { useTicket, type TicketApi } from '../store/useTicket'
 
-export default function Billing({ shop }: { shop: Shop }) {
+/** /tables/:tableId: the running bill of one table */
+export function TableBilling({ shop }: { shop: Shop }) {
+  const { tableId } = useParams()
+  const table = useLiveQuery(() => (tableId ? db.diningTables.get(tableId) : undefined), [tableId], null)
+  if (table === null) return null // loading
+  if (!table) return <p className="muted p-6 text-center">Table not found</p>
+  return <Billing shop={shop} table={table} />
+}
+
+export default function Billing({ shop, table }: { shop: Shop; table?: DiningTable }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const categories = useLiveQuery(() => db.categories.orderBy('sortOrder').toArray(), [], [])
   const items = useLiveQuery(() => db.items.orderBy('sortOrder').filter((i) => i.active).toArray(), [], [])
-  const cart = useCart()
+  const ticket = useTicket(table)
   const [filter, setFilter] = useState<'fav' | 'all' | string>('fav')
   const [query, setQuery] = useState('')
   const [weighing, setWeighing] = useState<{ item: Item; line?: CartLine } | null>(null)
@@ -29,6 +42,8 @@ export default function Billing({ shop }: { shop: Shop }) {
   const [paid, setPaid] = useState<Bill | null>(null)
   const [showCart, setShowCart] = useState(false)
   const [discounting, setDiscounting] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const [sendingKot, setSendingKot] = useState(false)
 
   const hasFavourites = items.some((i) => i.favourite)
   const activeFilter = filter === 'fav' && !hasFavourites ? 'all' : filter
@@ -40,24 +55,45 @@ export default function Billing({ shop }: { shop: Shop }) {
     return items.filter((i) => i.categoryId === activeFilter)
   }, [items, query, activeFilter])
 
-  const { totals } = useMemo(() => computeBill(cart.lines, shop, cart.discount), [cart.lines, cart.discount, shop])
-  const count = cart.lines.length
+  const { totals } = useMemo(() => computeBill(ticket.lines, shop, ticket.discount), [ticket.lines, ticket.discount, shop])
+  const count = ticket.lines.length
+  const pendingKitchen = table ? kitchenDelta(ticket).length : 0
 
   const tap = (item: Item) => {
     if (item.sellBy === 'weight') return setWeighing({ item })
     if (item.sellBy === 'portion') return setPortioning(item)
-    cart.add({ itemId: item.id, name: item.name, sellBy: 'piece', unitPrice: item.price, quantity: 1, gstRateBp: item.gstRateBp, hsn: item.hsn })
+    ticket.add({ itemId: item.id, name: item.name, sellBy: 'piece', unitPrice: item.price, quantity: 1, gstRateBp: item.gstRateBp, hsn: item.hsn })
+  }
+
+  const sendKot = async () => {
+    if (!table) return
+    const lines = kitchenDelta(ticket)
+    if (!lines.length) return toast(t('tables.nothingNew'))
+    setSendingKot(true)
+    try {
+      const number = await nextKotNumber()
+      await printText(kotText({ table: table.name, number, lines, at: new Date(), width: shop.paperWidth === 80 ? 48 : 32 }), shop)
+      await tableOrder.markSent(table.id)
+      toast.success(t('tables.kotSent', { number }))
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setSendingKot(false)
+    }
   }
 
   const cartPanel = (
     <div className="flex h-full flex-col">
       <div className="flex-1 space-y-2 overflow-y-auto p-3">
         {count === 0 && <p className="muted mt-10 text-center">{t('billing.empty')}</p>}
-        {cart.lines.map((l) => (
+        {ticket.lines.map((l) => (
           <div key={l.key} className="card flex items-center gap-2 p-2.5">
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{l.name}{l.portionLabel ? ` (${l.portionLabel})` : ''}</p>
-              <p className="muted text-sm">{l.sellBy === 'weight' ? `${gramsText(l.quantity)} × ${formatRupees(l.unitPrice)}/kg` : `${formatRupees(l.unitPrice)} each`}</p>
+              <p className="muted text-sm">
+                {l.sellBy === 'weight' ? `${gramsText(l.quantity)} × ${formatRupees(l.unitPrice)}/kg` : `${formatRupees(l.unitPrice)} each`}
+                {table && (l.sent ?? 0) < l.quantity && <span className="ml-1 font-semibold text-amber-700">· {t('tables.notSent')}</span>}
+              </p>
             </div>
             {l.sellBy === 'weight' ? (
               <button className="btn-secondary px-3 py-1.5" onClick={() => {
@@ -66,13 +102,13 @@ export default function Billing({ shop }: { shop: Shop }) {
               }}>{gramsText(l.quantity)}</button>
             ) : (
               <div className="flex items-center gap-1">
-                <button className="btn-secondary p-2" aria-label="less" onClick={() => cart.setQuantity(l.key, l.quantity - 1)}><Minus size={16} /></button>
+                <button className="btn-secondary p-2" aria-label="less" onClick={() => ticket.setQuantity(l.key, l.quantity - 1)}><Minus size={16} /></button>
                 <span className="w-7 text-center text-lg font-bold">{l.quantity}</span>
-                <button className="btn-secondary p-2" aria-label="more" onClick={() => cart.setQuantity(l.key, l.quantity + 1)}><Plus size={16} /></button>
+                <button className="btn-secondary p-2" aria-label="more" onClick={() => ticket.setQuantity(l.key, l.quantity + 1)}><Plus size={16} /></button>
               </div>
             )}
             <span className="w-20 text-right font-semibold">{formatRupees(lineGross(l))}</span>
-            <button className="p-1 text-red-600" aria-label="remove" onClick={() => cart.remove(l.key)}><Trash2 size={18} /></button>
+            <button className="p-1 text-red-600" aria-label="remove" onClick={() => ticket.remove(l.key)}><Trash2 size={18} /></button>
           </div>
         ))}
       </div>
@@ -80,9 +116,17 @@ export default function Billing({ shop }: { shop: Shop }) {
         {totals.discount > 0 && <Row label={t('billing.discount')} value={`-${formatRupees(totals.discount)}`} />}
         {shop.gstMode === 'regular' && totals.cgst + totals.sgst > 0 && <Row label={t('billing.gst')} value={formatRupees(totals.cgst + totals.sgst)} />}
         {totals.roundOff !== 0 && <Row label={t('billing.roundOff')} value={formatRupees(totals.roundOff)} />}
+        {table && (
+          <div className="flex gap-2 pt-1">
+            <button className="btn-secondary flex-1" disabled={!pendingKitchen || sendingKot} onClick={sendKot}>
+              <ChefHat size={18} />{t('tables.kot')}{pendingKitchen ? ` (${pendingKitchen})` : ''}
+            </button>
+            <button className="btn-secondary" disabled={!count} onClick={() => setMoving(true)} aria-label={t('tables.move')}><ArrowRightLeft size={18} /></button>
+          </div>
+        )}
         <div className="flex gap-2 pt-1">
           <button className="btn-secondary px-3" disabled={!count} onClick={() => setDiscounting(true)} aria-label={t('billing.discount')}><Percent size={18} /></button>
-          <button className="btn-secondary px-3" disabled={!count} onClick={() => cart.clear()} aria-label={t('billing.clear')}><Trash2 size={18} /></button>
+          {!table && <button className="btn-secondary px-3" disabled={!count} onClick={() => ticket.clear()} aria-label={t('billing.clear')}><Trash2 size={18} /></button>}
           <button className="btn-primary flex-1 py-3.5 text-lg" disabled={!count} onClick={() => setPaying(true)}>
             {t('billing.pay')} {formatRupees(totals.total)}
           </button>
@@ -95,6 +139,13 @@ export default function Billing({ shop }: { shop: Shop }) {
     <div className="flex h-full">
       <section className="flex min-w-0 flex-1 flex-col">
         <div className="space-y-2 p-3 pb-2">
+          {table && (
+            <div className="flex items-center gap-2">
+              <button className="btn-secondary px-3" onClick={() => navigate('/')} aria-label={t('tables.back')}><ArrowLeft size={18} /></button>
+              <h1 className="flex-1 truncate text-xl font-bold">{table.name}</h1>
+              {ticket.openedAt && <span className="muted text-sm">{t('tables.since', { time: new Date(ticket.openedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) })}</span>}
+            </div>
+          )}
           <div className="relative">
             <Search className="muted absolute left-3 top-3" size={20} />
             <input className="input pl-10" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('billing.search')} />
@@ -126,9 +177,9 @@ export default function Billing({ shop }: { shop: Shop }) {
       <aside className="hidden w-[380px] shrink-0 border-l bg-[#fffaf6] lg:block" style={{ borderColor: 'var(--border)' }}>{cartPanel}</aside>
 
       {showCart && (
-        <div className="fixed inset-0 z-40 flex flex-col bg-[#fffaf6] lg:hidden">
+        <div className="fixed inset-0 z-40 flex flex-col bg-[#fffaf6] lg:hidden" style={{ padding: 'env(safe-area-inset-top) 0 env(safe-area-inset-bottom)' }}>
           <div className="flex items-center justify-between border-b p-3" style={{ borderColor: 'var(--border)' }}>
-            <h2 className="text-lg font-bold">{t('billing.currentBill')}</h2>
+            <h2 className="text-lg font-bold">{table ? table.name : t('billing.currentBill')}</h2>
             <button className="btn-secondary" onClick={() => setShowCart(false)}>{t('billing.addMore')}</button>
           </div>
           <div className="min-h-0 flex-1">{cartPanel}</div>
@@ -137,29 +188,33 @@ export default function Billing({ shop }: { shop: Shop }) {
 
       {weighing && (
         <WeightDialog item={weighing.item} initialGrams={weighing.line?.quantity} onClose={() => setWeighing(null)} onDone={(grams) => {
-          if (weighing.line) cart.setQuantity(weighing.line.key, grams)
-          else cart.add({ itemId: weighing.item.id, name: weighing.item.name, sellBy: 'weight', unitPrice: weighing.item.price, quantity: grams, gstRateBp: weighing.item.gstRateBp, hsn: weighing.item.hsn })
+          if (weighing.line) ticket.setQuantity(weighing.line.key, grams)
+          else ticket.add({ itemId: weighing.item.id, name: weighing.item.name, sellBy: 'weight', unitPrice: weighing.item.price, quantity: grams, gstRateBp: weighing.item.gstRateBp, hsn: weighing.item.hsn })
           setWeighing(null)
         }} />
       )}
       {portioning && (
         <PortionDialog item={portioning} onClose={() => setPortioning(null)} onDone={(p) => {
-          cart.add({ itemId: portioning.id, name: portioning.name, sellBy: 'portion', portionLabel: p.label, unitPrice: p.price, quantity: 1, gstRateBp: portioning.gstRateBp, hsn: portioning.hsn })
+          ticket.add({ itemId: portioning.id, name: portioning.name, sellBy: 'portion', portionLabel: p.label, unitPrice: p.price, quantity: 1, gstRateBp: portioning.gstRateBp, hsn: portioning.hsn })
           setPortioning(null)
         }} />
       )}
-      {discounting && <DiscountDialog onClose={() => setDiscounting(false)} />}
+      {discounting && <DiscountDialog ticket={ticket} onClose={() => setDiscounting(false)} />}
+      {moving && table && <MoveDialog from={table} onClose={() => setMoving(false)} onMoved={(to) => { setMoving(false); navigate(`/tables/${to.id}`) }} />}
       {paying && (
-        <PayDialog shop={shop} cart={cart.lines} discount={cart.discount} total={totals.total} onClose={() => setPaying(false)}
+        <PayDialog shop={shop} cart={ticket.lines} discount={ticket.discount} total={totals.total} table={table} onClose={() => setPaying(false)}
           onPaid={(bill) => {
-            cart.clear(); setPaying(false); setShowCart(false); setPaid(bill)
+            if (!table) ticket.clear() // a table's running bill is closed by saveBill itself
+            setPaying(false); setShowCart(false); setPaid(bill)
             if (loadPrinterSettings().autoPrint) printBill(bill, shop).catch((err: Error) => toast.error(err.message))
           }} />
       )}
       {paid && (
-        <Modal title={`${t('billing.paid')} · ${paid.number}`} onClose={() => setPaid(null)}>
+        <Modal title={`${t('billing.paid')} · ${paid.number}`} onClose={() => { setPaid(null); if (table) navigate('/') }}>
           <BillActions bill={paid} shop={shop} />
-          <button className="btn-primary mt-3 w-full py-3.5 text-lg" onClick={() => setPaid(null)}>{t('billing.newBill')}</button>
+          <button className="btn-primary mt-3 w-full py-3.5 text-lg" onClick={() => { setPaid(null); if (table) navigate('/') }}>
+            {table ? t('tables.back') : t('billing.newBill')}
+          </button>
         </Modal>
       )}
     </div>
@@ -170,19 +225,43 @@ function Row({ label, value }: { label: string; value: string }) {
   return <div className="muted flex justify-between text-sm"><span>{label}</span><span>{value}</span></div>
 }
 
-function DiscountDialog({ onClose }: { onClose: () => void }) {
+function MoveDialog({ from, onClose, onMoved }: { from: DiningTable; onClose: () => void; onMoved: (to: DiningTable) => void }) {
   const { t } = useTranslation()
-  const cart = useCart()
-  const [kind, setKind] = useState<'percent' | 'amount'>(cart.discount?.kind ?? 'percent')
+  const free = useLiveQuery(async () => {
+    const busy = new Set(await db.openOrders.toCollection().primaryKeys())
+    return (await db.diningTables.orderBy('sortOrder').toArray()).filter((x) => !busy.has(x.id))
+  }, [], [])
+  const move = async (to: DiningTable) => {
+    try {
+      await moveOrder(from.id, to.id)
+      toast.success(t('tables.moved', { from: from.name, to: to.name }))
+      onMoved(to)
+    } catch (err) {
+      toast.error((err as Error).message)
+    }
+  }
+  return (
+    <Modal title={t('tables.moveTo', { table: from.name })} onClose={onClose}>
+      <div className="grid grid-cols-3 gap-2">
+        {free.map((x) => <button key={x.id} className="btn-secondary py-4" onClick={() => move(x)}>{x.name}</button>)}
+      </div>
+      {free.length === 0 && <p className="muted text-center">{t('tables.noFree')}</p>}
+    </Modal>
+  )
+}
+
+function DiscountDialog({ ticket, onClose }: { ticket: TicketApi; onClose: () => void }) {
+  const { t } = useTranslation()
+  const [kind, setKind] = useState<'percent' | 'amount'>(ticket.discount?.kind ?? 'percent')
   const [value, setValue] = useState(() => {
-    const d = cart.discount
+    const d = ticket.discount
     if (!d) return ''
     return d.kind === 'percent' ? String(d.valueBp / 100) : String(d.value / 100)
   })
   const apply = () => {
     const n = Number(value)
-    if (!value || !(n > 0)) cart.setDiscount(null)
-    else cart.setDiscount(kind === 'percent' ? { kind, valueBp: Math.round(Math.min(n, 100) * 100) } : { kind, value: Math.round(n * 100) })
+    if (!value || !(n > 0)) ticket.setDiscount(null)
+    else ticket.setDiscount(kind === 'percent' ? { kind, valueBp: Math.round(Math.min(n, 100) * 100) } : { kind, value: Math.round(n * 100) })
     onClose()
   }
   return (
@@ -193,7 +272,7 @@ function DiscountDialog({ onClose }: { onClose: () => void }) {
       </div>
       <input className="input text-xl" inputMode="decimal" autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder={kind === 'percent' ? '10' : '50'} />
       <div className="mt-4 flex gap-2">
-        <button className="btn-secondary flex-1" onClick={() => { cart.setDiscount(null); onClose() }}>{t('billing.noDiscount')}</button>
+        <button className="btn-secondary flex-1" onClick={() => { ticket.setDiscount(null); onClose() }}>{t('billing.noDiscount')}</button>
         <button className="btn-primary flex-1" onClick={apply}>{t('common.apply')}</button>
       </div>
     </Modal>

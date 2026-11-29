@@ -1,19 +1,24 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
-import { BarChart3, ReceiptText, Settings as SettingsIcon, ShoppingBasket, UtensilsCrossed } from 'lucide-react'
+import { BarChart3, LayoutGrid, ReceiptText, Settings as SettingsIcon, ShoppingBasket, UtensilsCrossed } from 'lucide-react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { db, getMeta } from './db/db'
 import { autoBackupIfDue } from './platform'
-import Billing from './pages/Billing'
+import Billing, { TableBilling } from './pages/Billing'
 import Bills from './pages/Bills'
 import Items from './pages/Items'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
 import Setup from './pages/Setup'
+import Tables from './pages/Tables'
 
-const NAV = [
-  { to: '/', key: 'nav.billing', icon: ShoppingBasket },
+const NAV_COUNTER = [{ to: '/', key: 'nav.billing', icon: ShoppingBasket }]
+const NAV_TABLES = [
+  { to: '/', key: 'nav.tables', icon: LayoutGrid },
+  { to: '/counter', key: 'nav.counter', icon: ShoppingBasket },
+]
+const NAV_REST = [
   { to: '/bills', key: 'nav.bills', icon: ReceiptText },
   { to: '/items', key: 'nav.items', icon: UtensilsCrossed },
   { to: '/reports', key: 'nav.reports', icon: BarChart3 },
@@ -52,12 +57,14 @@ export default function App() {
 
   if (shop === 'loading') return null
   if (!shop) return <Setup />
+  const tables = !!shop.tablesEnabled
+  const nav = [...(tables ? NAV_TABLES : NAV_COUNTER), ...NAV_REST]
 
   return (
     <div className="flex h-full flex-col md:flex-row">
       {/* Side bar on PCs and tablets, bottom bar on phones */}
       <nav className="order-last flex shrink-0 justify-around border-t bg-white md:order-first md:w-24 md:flex-col md:justify-start md:gap-1 md:border-r md:border-t-0 md:py-3" style={{ borderColor: 'var(--border)' }}>
-        {NAV.map(({ to, key, icon: Icon }) => (
+        {nav.map(({ to, key, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'}
             className={({ isActive }) => `flex flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-semibold md:flex-none md:py-3 ${isActive ? 'text-brand' : 'muted'}`}>
             <Icon size={22} />
@@ -69,7 +76,9 @@ export default function App() {
         <BackupReminder />
         <div className="min-h-0 flex-1 overflow-y-auto">
           <Routes>
-            <Route path="/" element={<Billing shop={shop} />} />
+            <Route path="/" element={tables ? <Tables shop={shop} /> : <Billing shop={shop} />} />
+            <Route path="/counter" element={<Billing shop={shop} />} />
+            <Route path="/tables/:tableId" element={<TableBilling shop={shop} />} />
             <Route path="/bills" element={<Bills shop={shop} />} />
             <Route path="/items" element={<Items shop={shop} />} />
             <Route path="/reports" element={<Reports />} />

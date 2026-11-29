@@ -7,8 +7,10 @@ const config: CapacitorConfig = {
   appName: 'RestroPOS',
   webDir: 'dist',
   android: {
-    // Shops' phones are often old: keep the WebView's data when the app updates
     allowMixedContent: false,
+    // Android 15+ draws apps under the status and navigation bars; keep the app clear
+    // of them (otherwise the bottom menu sits under the phone's navigation buttons)
+    adjustMarginsForEdgeToEdge: 'auto',
   },
 }
 

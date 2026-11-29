@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import type { Discount } from '../core/billing'
 import { formatRupees, parseRupees, type Paise } from '../core/money'
-import type { Bill, CartLine, Payment, PaymentMode, Shop } from '../core/types'
+import type { Bill, CartLine, DiningTable, Payment, PaymentMode, Shop } from '../core/types'
 import { upiPaymentUri } from '../core/upi'
 import { saveBill } from '../db/bills'
 import Modal from './Modal'
@@ -20,8 +20,8 @@ function quickCash(total: Paise): Paise[] {
   return [...options].sort((a, b) => a - b).slice(0, 5).map((x) => x * 100)
 }
 
-export default function PayDialog({ shop, cart, discount, total, onPaid, onClose }: {
-  shop: Shop; cart: CartLine[]; discount: Discount; total: Paise; onPaid: (b: Bill) => void; onClose: () => void
+export default function PayDialog({ shop, cart, discount, total, table, onPaid, onClose }: {
+  shop: Shop; cart: CartLine[]; discount: Discount; total: Paise; table?: DiningTable; onPaid: (b: Bill) => void; onClose: () => void
 }) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<Mode>('cash')
@@ -54,6 +54,7 @@ export default function PayDialog({ shop, cart, discount, total, onPaid, onClose
         cart, discount, payments: payments(),
         cashTendered: mode === 'cash' && tenderedPaise > total ? tenderedPaise : undefined,
         customer: name.trim() || phone.trim() ? { name: name.trim() || undefined, phone: phone.trim() || undefined } : undefined,
+        table: table ? { id: table.id, name: table.name } : undefined,
       })
       onPaid(bill)
     } catch (err) {
@@ -63,7 +64,7 @@ export default function PayDialog({ shop, cart, discount, total, onPaid, onClose
   }
 
   return (
-    <Modal title={`${t('pay.title')} ${formatRupees(total)}`} onClose={onClose}>
+    <Modal title={`${table ? `${table.name} · ` : ''}${t('pay.title')} ${formatRupees(total)}`} onClose={onClose}>
       <div className="mb-4 grid grid-cols-5 gap-1.5">
         {MODES.map((m) => (
           <button key={m} onClick={() => setMode(m)} className={`${mode === m ? 'btn-primary' : 'btn-secondary'} px-1 py-3 text-sm`}>{t(`pay.${m}`)}</button>

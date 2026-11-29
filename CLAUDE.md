@@ -37,7 +37,8 @@ CI (`.github/workflows/build.yml`) builds the debug APK (Linux, JDK 21) and the 
   - add it to `body()`, `exportBackup` and `restoreBackup`;
   - bump `VERSION`;
   - keep reading old versions.
-- **Schema changes:** add a new `this.version(n)` in `db/db.ts` with an upgrade function. Never edit an existing version.
+- **Schema changes:** add a new `this.version(n)` in `db/db.ts` with an upgrade function. Never edit an existing version. Don't name a store after a Dexie property (`tables`, `name`, `version`…); that's why dining tables are `diningTables`.
+- **Tables:** a table's running bill is an `OpenOrder` in the database (`db/tables.ts`); the counter bill is the zustand cart. Both go through `core/order.ts`, and pages use `useTicket(table?)`. `saveBill({ table })` frees the table in the same transaction that numbers the bill. Lines carry `sent` (quantity the kitchen has); `kitchenDelta` is the next KOT.
 - **i18n:** every UI string goes in `src/i18n/locales/{en,hi,mr}.json`. `locales.test.ts` fails if keys or `{{placeholders}}` differ between them.
 - **Offline first:**
   - no runtime network calls, CDNs or web fonts;

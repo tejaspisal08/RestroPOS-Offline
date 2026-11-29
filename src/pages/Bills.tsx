@@ -54,6 +54,7 @@ export default function Bills({ shop }: { shop: Shop }) {
               <p className="font-semibold">{b.number} {b.status === 'cancelled' && <span className="ml-1 rounded bg-red-100 px-1.5 text-xs text-red-700">{t('bills.cancelledTag')}</span>}</p>
               <p className="muted truncate text-sm">
                 {new Date(b.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} · {modeLabel(b)}
+                {b.table ? ` · ${b.table}` : ''}
                 {b.customer?.name ? ` · ${b.customer.name}` : ''}
               </p>
             </div>

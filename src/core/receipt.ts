@@ -51,6 +51,7 @@ export function receiptText(bill: Bill, shop: Shop, width = shop.paperWidth === 
   const when = new Date(bill.createdAt)
   out.push(row(`Bill: ${bill.number}`, when.toLocaleDateString('en-IN'), width))
   out.push(row('', when.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), width))
+  if (bill.table) out.push(`Table: ${bill.table}`)
   if (bill.customer?.name || bill.customer?.phone) out.push(`Customer: ${[bill.customer.name, bill.customer.phone].filter(Boolean).join(' ')}`)
   out.push(rule)
 

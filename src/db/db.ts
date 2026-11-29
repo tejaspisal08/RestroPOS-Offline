@@ -1,7 +1,7 @@
 // The shop's data, stored on the device (IndexedDB via Dexie). Nothing leaves the device
 // unless the owner exports a backup.
 import Dexie, { type Table } from 'dexie'
-import type { Bill, Category, Item, Shop } from '../core/types'
+import type { Bill, Category, DiningTable, Item, OpenOrder, Shop } from '../core/types'
 
 export interface Counter {
   key: string // "bill:2627"
@@ -20,6 +20,8 @@ export class ShopDB extends Dexie {
   bills!: Table<Bill, string>
   counters!: Table<Counter, string>
   meta!: Table<Meta, string>
+  diningTables!: Table<DiningTable, string>
+  openOrders!: Table<OpenOrder, string>
 
   constructor(name = 'restropos-offline') {
     super(name)
@@ -30,6 +32,11 @@ export class ShopDB extends Dexie {
       bills: 'id, &number, createdAt, fy, status',
       counters: 'key',
       meta: 'key',
+    })
+    // v2: tables and their running bills (dhabas, restaurants). Existing data is untouched.
+    this.version(2).stores({
+      diningTables: 'id, sortOrder',
+      openOrders: 'tableId',
     })
   }
 }
@@ -61,7 +68,7 @@ export async function setMeta(key: string, value: string): Promise<void> {
  * device. The caller must have confirmed with the owner and offered a backup.
  */
 export async function eraseShop(): Promise<void> {
-  await db.transaction('rw', [db.shop, db.categories, db.items, db.bills, db.counters, db.meta], async () => {
-    await Promise.all([db.shop.clear(), db.categories.clear(), db.items.clear(), db.bills.clear(), db.counters.clear(), db.meta.clear()])
+  await db.transaction('rw', [db.shop, db.categories, db.items, db.bills, db.counters, db.meta, db.diningTables, db.openOrders], async () => {
+    await Promise.all([db.shop.clear(), db.categories.clear(), db.items.clear(), db.bills.clear(), db.counters.clear(), db.meta.clear(), db.diningTables.clear(), db.openOrders.clear()])
   })
 }

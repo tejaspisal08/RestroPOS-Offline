@@ -4,7 +4,7 @@ import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import type { GstMode, ShopType } from '../core/types'
 import { isValidUpiId } from '../core/upi'
-import { createShop } from '../db/seed'
+import { createShop, servesAtTables } from '../db/seed'
 import { LANGUAGES, setLanguage } from '../i18n'
 
 const TYPES: { type: ShopType; icon: typeof Cake }[] = [
@@ -25,6 +25,10 @@ export default function Setup() {
   const [gstin, setGstin] = useState('')
   const [upiId, setUpiId] = useState('')
   const [starter, setStarter] = useState(true)
+  // Follows the shop type until the owner changes it
+  const [tablesChoice, setTablesChoice] = useState<boolean | null>(null)
+  const tables = tablesChoice ?? servesAtTables(type)
+  const [tableCount, setTableCount] = useState('10')
   const [busy, setBusy] = useState(false)
 
   const save = async (e: React.FormEvent) => {
@@ -38,7 +42,8 @@ export default function Setup() {
         gstin: gstMode === 'none' ? undefined : gstin.trim().toUpperCase(),
         upiId: upiId.trim() || undefined, pricesIncludeTax: true, roundOff: true, paperWidth: 58,
         language: i18n.language as 'en' | 'hi' | 'mr',
-      }, starter)
+        tablesEnabled: tables,
+      }, starter, Math.min(100, Math.max(1, Number(tableCount) || 10)))
       toast.success(t('setup.done'))
     } catch (err) {
       toast.error((err as Error).message)
@@ -103,6 +108,19 @@ export default function Setup() {
           <label className="label" htmlFor="upi">{t('setup.upi')}</label>
           <input id="upi" className="input" value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="shopname@okaxis" autoCapitalize="none" />
           <p className="muted mt-1 text-sm">{t('setup.upiHint')}</p>
+        </div>
+
+        <div className="card space-y-2 p-3">
+          <label className="flex items-center gap-3">
+            <input type="checkbox" checked={tables} onChange={(e) => setTablesChoice(e.target.checked)} className="h-5 w-5 accent-[#E85D26]" />
+            <span><span className="font-semibold">{t('tables.serveAtTables')}</span><span className="muted block text-sm">{t('tables.serveHint')}</span></span>
+          </label>
+          {tables && (
+            <label className="flex items-center gap-3 pl-8">
+              <span>{t('tables.howMany')}</span>
+              <input className="input w-20 py-1.5" inputMode="numeric" value={tableCount} onChange={(e) => setTableCount(e.target.value.replace(/\D/g, '').slice(0, 3))} />
+            </label>
+          )}
         </div>
 
         <label className="flex items-center gap-3">

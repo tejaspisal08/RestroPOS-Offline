@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { GstMode, Shop } from '../core/types'
 import { isValidUpiId } from '../core/upi'
 import PrinterSettings from '../components/PrinterSettings'
+import TablesSettings from '../components/TablesSettings'
 import { readBackup, restoreBackup, type Backup } from '../db/backup'
 import { db, eraseShop, getMeta } from '../db/db'
 import { LANGUAGES, setLanguage } from '../i18n'
@@ -95,6 +96,8 @@ export default function Settings({ shop }: { shop: Shop }) {
         </Field>
         <button className="btn-primary w-full" onClick={save}>{t('common.save')}</button>
       </section>
+
+      <TablesSettings shop={shop} />
 
       <PrinterSettings shop={shop} />
 

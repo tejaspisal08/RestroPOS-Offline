@@ -4,7 +4,9 @@
     "bills": "Bills",
     "items": "Items",
     "reports": "Reports",
-    "settings": "Settings"
+    "settings": "Settings",
+    "tables": "Tables",
+    "counter": "Counter"
   },
   "common": {
     "add": "Add",
@@ -198,5 +200,33 @@
     "typeName": "To confirm, type the shop name: {{name}}",
     "confirm": "Erase and start a new shop",
     "done": "Shop erased. Set up the new shop."
+  },
+  "tables": {
+    "title": "Tables",
+    "busyCount": "{{busy}} of {{total}} busy",
+    "parcel": "Counter / parcel",
+    "free": "Free",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "hours": "{{h}} h {{m}} min",
+    "noTables": "No tables. Add them in Settings → Tables.",
+    "back": "Back to tables",
+    "since": "Open since {{time}}",
+    "kot": "KOT",
+    "notSent": "not sent to kitchen",
+    "nothingNew": "Nothing new for the kitchen",
+    "kotSent": "KOT {{number}} sent to the kitchen",
+    "move": "Move to another table",
+    "moveTo": "Move {{table}} to…",
+    "moved": "Moved from {{from}} to {{to}}",
+    "noFree": "No free tables",
+    "settingsTitle": "Tables",
+    "serveAtTables": "We serve at tables",
+    "serveHint": "Keep a running bill per table, print kitchen tickets (KOT), settle when the guests leave.",
+    "howMany": "How many tables?",
+    "name": "Table name",
+    "addOne": "Add a table",
+    "addFive": "Add 5 tables",
+    "cannotTurnOff": "Settle the running table bills first"
   }
 }

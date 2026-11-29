@@ -21,6 +21,7 @@ The shop's data lives on its own device. Only the shop's own backups ever leave 
   - numbers per financial year (`2627/00042`, optional prefix);
   - print on 58 mm or 80 mm paper, or send on **WhatsApp or SMS**;
   - cancel with a reason (never deleted).
+- **Tables** (dhabas, restaurants): a running bill per table, kitchen tickets (KOT) with only what's new, move a bill to another table, settle when guests leave. Counter/parcel billing stays available.
 - **Reports:** today, yesterday, this month or chosen dates; totals per payment mode; item-wise sales; share the summary on WhatsApp.
 - **Backup:** one file with everything, checked for damage when restored, plus a reminder after 3 days without one.
 
@@ -72,7 +73,7 @@ On this Windows laptop, Smart App Control blocks newly released native build too
 |---|---|
 | 1 ✅ | Core billing in the browser |
 | 2 ✅ | **Android app** (Capacitor) and **Windows app** (Electron). Direct printing to **Bluetooth**, **USB** and **network** thermal printers. Automatic daily backups to a folder. |
-| 3 | Shop types: **cake orders** (advance, delivery date, message on cake), **udhaar ledger** (balances, payments, reminders), **dhaba tables** (running bills), simple stock |
+| 3 | Shop types: **cake orders** (advance, delivery date, message on cake), **udhaar ledger** (balances, payments, reminders), simple stock. *(Tables with running bills and KOT: done.)* |
 | 4 | Licence keys for selling the app; several devices sharing one shop over local Wi-Fi |
 
 ## Layout

@@ -24,6 +24,8 @@ export interface Shop {
   billFooter?: string
   paperWidth: 58 | 80
   language: 'en' | 'hi' | 'mr'
+  /** Dhabas/restaurants: running bills per table, with kitchen tickets (KOT) */
+  tablesEnabled?: boolean
   createdAt: string
 }
 
@@ -72,6 +74,26 @@ export interface CartLine {
   hsn?: string
 }
 
+/** A line on a running table bill: how much of it the kitchen already has (KOT) */
+export interface OrderLine extends CartLine {
+  sent?: number
+}
+
+export interface DiningTable {
+  id: string
+  name: string // "Table 4", "Garden 2"
+  sortOrder: number
+}
+
+/** The running bill of an occupied table (deleted when the table pays) */
+export interface OpenOrder {
+  tableId: string
+  lines: OrderLine[]
+  discount: import('./billing').Discount
+  openedAt: string
+  updatedAt: string
+}
+
 export interface BillLine extends CartLine {
   gross: Paise // before discount
   discount: Paise
@@ -113,6 +135,8 @@ export interface Bill {
   cashTendered?: Paise
   customer?: { name?: string; phone?: string }
   note?: string
+  /** Table name for dine-in bills */
+  table?: string
   status: 'paid' | 'cancelled'
   cancelled?: { at: string; reason: string }
 }
