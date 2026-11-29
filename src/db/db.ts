@@ -1,0 +1,56 @@
+// The shop's data, stored on the device (IndexedDB via Dexie). Nothing leaves the device
+// unless the owner exports a backup.
+import Dexie, { type Table } from 'dexie'
+import type { Bill, Category, Item, Shop } from '../core/types'
+
+export interface Counter {
+  key: string // "bill:2627"
+  value: number
+}
+
+export interface Meta {
+  key: string // "lastBackupAt", ...
+  value: string
+}
+
+export class ShopDB extends Dexie {
+  shop!: Table<Shop, string>
+  categories!: Table<Category, string>
+  items!: Table<Item, string>
+  bills!: Table<Bill, string>
+  counters!: Table<Counter, string>
+  meta!: Table<Meta, string>
+
+  constructor(name = 'restropos-offline') {
+    super(name)
+    this.version(1).stores({
+      shop: 'id',
+      categories: 'id, sortOrder',
+      items: 'id, categoryId, favourite, active, sortOrder',
+      bills: 'id, &number, createdAt, fy, status',
+      counters: 'key',
+      meta: 'key',
+    })
+  }
+}
+
+export let db = new ShopDB()
+
+/** Tests use a fresh database each time */
+export function useDatabase(name: string): ShopDB {
+  db = new ShopDB(name)
+  return db
+}
+
+export const newId = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+
+export async function getMeta(key: string): Promise<string | undefined> {
+  return (await db.meta.get(key))?.value
+}
+
+export async function setMeta(key: string, value: string): Promise<void> {
+  await db.meta.put({ key, value })
+}

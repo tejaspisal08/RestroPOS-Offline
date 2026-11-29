@@ -1,0 +1,117 @@
+import { Cake, Coffee, Soup, Store, Utensils, CandyCane } from 'lucide-react'
+import { useState } from 'react'
+import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
+import type { GstMode, ShopType } from '../core/types'
+import { isValidUpiId } from '../core/upi'
+import { createShop } from '../db/seed'
+import { LANGUAGES, setLanguage } from '../i18n'
+
+const TYPES: { type: ShopType; icon: typeof Cake }[] = [
+  { type: 'bakery', icon: Cake },
+  { type: 'sweets', icon: CandyCane },
+  { type: 'dhaba', icon: Soup },
+  { type: 'restaurant', icon: Utensils },
+  { type: 'cafe', icon: Coffee },
+  { type: 'other', icon: Store },
+]
+
+export default function Setup() {
+  const { t, i18n } = useTranslation()
+  const [name, setName] = useState('')
+  const [type, setType] = useState<ShopType>('sweets')
+  const [phone, setPhone] = useState('')
+  const [gstMode, setGstMode] = useState<GstMode>('none')
+  const [gstin, setGstin] = useState('')
+  const [upiId, setUpiId] = useState('')
+  const [starter, setStarter] = useState(true)
+  const [busy, setBusy] = useState(false)
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (upiId && !isValidUpiId(upiId)) return toast.error(t('setup.badUpi'))
+    if (gstMode !== 'none' && !/^[0-9A-Z]{15}$/.test(gstin.trim().toUpperCase())) return toast.error(t('setup.badGstin'))
+    setBusy(true)
+    try {
+      await createShop({
+        name: name.trim(), type, phone: phone.trim() || undefined, gstMode,
+        gstin: gstMode === 'none' ? undefined : gstin.trim().toUpperCase(),
+        upiId: upiId.trim() || undefined, pricesIncludeTax: true, roundOff: true, paperWidth: 58,
+        language: i18n.language as 'en' | 'hi' | 'mr',
+      }, starter)
+      toast.success(t('setup.done'))
+    } catch (err) {
+      toast.error((err as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <form onSubmit={save} className="mx-auto max-w-lg space-y-5 p-4 pb-10">
+        <div className="pt-4 text-center">
+          <img src="./icon.svg" alt="" className="mx-auto h-16 w-16" />
+          <h1 className="mt-3 text-2xl font-bold">{t('setup.title')}</h1>
+          <p className="muted mt-1">{t('setup.subtitle')}</p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {LANGUAGES.map((l) => (
+            <button type="button" key={l.code} onClick={() => setLanguage(l.code)}
+              className={`btn ${i18n.language === l.code ? 'btn-primary' : 'btn-secondary'} text-lg`}>{l.label}</button>
+          ))}
+        </div>
+
+        <div>
+          <label className="label" htmlFor="shop-name">{t('setup.shopName')}</label>
+          <input id="shop-name" className="input text-lg" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} placeholder={t('setup.shopNameHint')} autoFocus />
+        </div>
+
+        <div>
+          <span className="label">{t('setup.shopType')}</span>
+          <div className="grid grid-cols-3 gap-2">
+            {TYPES.map(({ type: ty, icon: Icon }) => (
+              <button type="button" key={ty} onClick={() => setType(ty)}
+                className={`card flex flex-col items-center gap-1 p-3 text-sm font-semibold ${type === ty ? 'border-brand bg-brand-soft text-brand-dark' : ''}`}>
+                <Icon size={26} />{t(`shopType.${ty}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="label" htmlFor="shop-phone">{t('setup.phone')}</label>
+          <input id="shop-phone" className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={15} />
+        </div>
+
+        <div>
+          <span className="label">{t('setup.gst')}</span>
+          <div className="space-y-2">
+            {(['none', 'composition', 'regular'] as GstMode[]).map((m) => (
+              <label key={m} className={`card flex cursor-pointer items-start gap-3 p-3 ${gstMode === m ? 'border-brand' : ''}`}>
+                <input type="radio" name="gst" checked={gstMode === m} onChange={() => setGstMode(m)} className="mt-1 accent-[#E85D26]" />
+                <span><span className="font-semibold">{t(`gstMode.${m}`)}</span><span className="muted block text-sm">{t(`gstMode.${m}Hint`)}</span></span>
+              </label>
+            ))}
+          </div>
+          {gstMode !== 'none' && (
+            <input className="input mt-2 uppercase" value={gstin} onChange={(e) => setGstin(e.target.value)} placeholder="GSTIN (15 characters)" maxLength={15} />
+          )}
+        </div>
+
+        <div>
+          <label className="label" htmlFor="upi">{t('setup.upi')}</label>
+          <input id="upi" className="input" value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="shopname@okaxis" autoCapitalize="none" />
+          <p className="muted mt-1 text-sm">{t('setup.upiHint')}</p>
+        </div>
+
+        <label className="flex items-center gap-3">
+          <input type="checkbox" checked={starter} onChange={(e) => setStarter(e.target.checked)} className="h-5 w-5 accent-[#E85D26]" />
+          <span>{t('setup.starterMenu')}</span>
+        </label>
+
+        <button className="btn-primary w-full py-4 text-lg" disabled={busy || !name.trim()}>{t('setup.start')}</button>
+      </form>
+    </div>
+  )
+}

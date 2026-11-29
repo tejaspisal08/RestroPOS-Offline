@@ -1,0 +1,124 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Download, Upload } from 'lucide-react'
+import { useRef, useState } from 'react'
+import toast from 'react-hot-toast'
+import { useTranslation } from 'react-i18next'
+import type { GstMode, Shop } from '../core/types'
+import { isValidUpiId } from '../core/upi'
+import { backupFileName, exportBackup, readBackup, restoreBackup, type Backup } from '../db/backup'
+import { db, getMeta } from '../db/db'
+import { LANGUAGES, setLanguage } from '../i18n'
+import { downloadFile } from '../print/output'
+
+export default function Settings({ shop }: { shop: Shop }) {
+  const { t, i18n } = useTranslation()
+  const [form, setForm] = useState(shop)
+  const [pending, setPending] = useState<Backup | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const lastBackup = useLiveQuery(() => getMeta('lastBackupAt'))
+  const set = <K extends keyof Shop>(k: K, v: Shop[K]) => setForm({ ...form, [k]: v })
+
+  const save = async () => {
+    if (!form.name.trim()) return toast.error(t('setup.shopName'))
+    if (form.upiId && !isValidUpiId(form.upiId)) return toast.error(t('setup.badUpi'))
+    if (form.gstMode !== 'none' && !/^[0-9A-Z]{15}$/.test((form.gstin ?? '').trim().toUpperCase())) return toast.error(t('setup.badGstin'))
+    await db.shop.put({ ...form, name: form.name.trim(), gstin: form.gstin?.trim().toUpperCase() || undefined, upiId: form.upiId?.trim() || undefined })
+    toast.success(t('common.saved'))
+  }
+
+  const backup = async () => {
+    try {
+      const b = await exportBackup()
+      downloadFile(backupFileName(b), JSON.stringify(b))
+      toast.success(t('backup.saved'))
+    } catch (err) {
+      toast.error((err as Error).message)
+    }
+  }
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      setPending(await readBackup(await file.text()))
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  const restore = async () => {
+    if (!pending) return
+    await restoreBackup(pending)
+    setPending(null)
+    toast.success(t('backup.restored'))
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6 p-3 pb-10">
+      <section className="card space-y-3 p-4">
+        <h2 className="text-lg font-bold">{t('settings.shop')}</h2>
+        <Field label={t('setup.shopName')}><input className="input" value={form.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label={t('setup.phone')}><input className="input" value={form.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></Field>
+        <Field label={t('settings.address')}><textarea className="input" rows={2} value={form.address ?? ''} onChange={(e) => set('address', e.target.value)} /></Field>
+        <Field label="FSSAI"><input className="input" value={form.fssai ?? ''} onChange={(e) => set('fssai', e.target.value)} maxLength={14} /></Field>
+        <Field label={t('setup.upi')}><input className="input" value={form.upiId ?? ''} onChange={(e) => set('upiId', e.target.value)} autoCapitalize="none" /></Field>
+      </section>
+
+      <section className="card space-y-3 p-4">
+        <h2 className="text-lg font-bold">{t('settings.billing')}</h2>
+        <Field label={t('setup.gst')}>
+          <select className="input" value={form.gstMode} onChange={(e) => set('gstMode', e.target.value as GstMode)}>
+            {(['none', 'composition', 'regular'] as GstMode[]).map((m) => <option key={m} value={m}>{t(`gstMode.${m}`)}</option>)}
+          </select>
+        </Field>
+        {form.gstMode !== 'none' && <Field label="GSTIN"><input className="input uppercase" value={form.gstin ?? ''} onChange={(e) => set('gstin', e.target.value)} maxLength={15} /></Field>}
+        {form.gstMode === 'regular' && (
+          <label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#E85D26]" checked={form.pricesIncludeTax} onChange={(e) => set('pricesIncludeTax', e.target.checked)} />{t('settings.pricesIncludeTax')}</label>
+        )}
+        <label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#E85D26]" checked={form.roundOff} onChange={(e) => set('roundOff', e.target.checked)} />{t('settings.roundOff')}</label>
+        <Field label={t('settings.billPrefix')}><input className="input uppercase" value={form.billPrefix ?? ''} onChange={(e) => set('billPrefix', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || undefined)} placeholder="SS" /></Field>
+        <Field label={t('settings.footer')}><input className="input" value={form.billFooter ?? ''} onChange={(e) => set('billFooter', e.target.value)} placeholder={t('settings.footerHint')} /></Field>
+        <Field label={t('settings.paper')}>
+          <div className="grid grid-cols-2 gap-2">
+            {([58, 80] as const).map((w) => <button key={w} className={form.paperWidth === w ? 'btn-primary' : 'btn-secondary'} onClick={() => set('paperWidth', w)}>{w} mm</button>)}
+          </div>
+        </Field>
+        <button className="btn-primary w-full" onClick={save}>{t('common.save')}</button>
+      </section>
+
+      <section className="card space-y-3 p-4">
+        <h2 className="text-lg font-bold">{t('settings.language')}</h2>
+        <div className="grid grid-cols-3 gap-2">
+          {LANGUAGES.map((l) => (
+            <button key={l.code} className={i18n.language === l.code ? 'btn-primary' : 'btn-secondary'} onClick={() => { setLanguage(l.code); void db.shop.update('shop', { language: l.code }) }}>{l.label}</button>
+          ))}
+        </div>
+      </section>
+
+      <section id="backup" className="card space-y-3 p-4">
+        <h2 className="text-lg font-bold">{t('backup.title')}</h2>
+        <p className="muted text-sm">{t('backup.explain')}</p>
+        <p className="text-sm">{lastBackup ? t('backup.last', { date: new Date(lastBackup).toLocaleString('en-IN') }) : t('backup.never')}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <button className="btn-primary" onClick={backup}><Download size={18} />{t('backup.save')}</button>
+          <button className="btn-secondary" onClick={() => fileRef.current?.click()}><Upload size={18} />{t('backup.restore')}</button>
+        </div>
+        <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+        {pending && (
+          <div className="rounded-lg bg-amber-50 p-3 text-sm">
+            <p className="mb-2">{t('backup.confirm', { shop: pending.shop.name, bills: pending.bills.length, date: new Date(pending.exportedAt).toLocaleString('en-IN') })}</p>
+            <div className="flex gap-2">
+              <button className="btn-secondary flex-1" onClick={() => setPending(null)}>{t('common.cancel')}</button>
+              <button className="btn-danger flex-1" onClick={restore}>{t('backup.replace')}</button>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div><span className="label">{label}</span>{children}</div>
+}
