@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Minus, Percent, Plus, Search, ShoppingBasket, Star, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import BillActions from '../components/BillActions'
 import Modal from '../components/Modal'
@@ -12,6 +13,7 @@ import { priceLabel } from '../core/format'
 import { formatRupees } from '../core/money'
 import type { Bill, CartLine, Item, Shop } from '../core/types'
 import { db } from '../db/db'
+import { loadPrinterSettings, printBill } from '../platform'
 import { useCart } from '../store/cart'
 
 export default function Billing({ shop }: { shop: Shop }) {
@@ -149,7 +151,10 @@ export default function Billing({ shop }: { shop: Shop }) {
       {discounting && <DiscountDialog onClose={() => setDiscounting(false)} />}
       {paying && (
         <PayDialog shop={shop} cart={cart.lines} discount={cart.discount} total={totals.total} onClose={() => setPaying(false)}
-          onPaid={(bill) => { cart.clear(); setPaying(false); setShowCart(false); setPaid(bill) }} />
+          onPaid={(bill) => {
+            cart.clear(); setPaying(false); setShowCart(false); setPaid(bill)
+            if (loadPrinterSettings().autoPrint) printBill(bill, shop).catch((err: Error) => toast.error(err.message))
+          }} />
       )}
       {paid && (
         <Modal title={`${t('billing.paid')} · ${paid.number}`} onClose={() => setPaid(null)}>

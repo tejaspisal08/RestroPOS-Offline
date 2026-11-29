@@ -6,6 +6,7 @@ import { dayInput, dayStart, gramsText, nextDay } from '../core/format'
 import { formatRupees } from '../core/money'
 import { billsBetween } from '../db/bills'
 import { summarise } from '../db/report'
+import { openLink } from '../platform'
 import { whatsappLink } from '../print/output'
 
 type Range = 'today' | 'yesterday' | 'month' | 'custom'
@@ -70,7 +71,7 @@ export default function Reports() {
         </div>
       )}
 
-      <a className="btn-secondary mb-4 w-full" href={whatsappLink(summaryText)} target="_blank" rel="noreferrer"><MessageCircle size={18} className="text-green-600" />{t('reports.share')}</a>
+      <button className="btn-secondary mb-4 w-full" onClick={() => void openLink(whatsappLink(summaryText))}><MessageCircle size={18} className="text-green-600" />{t('reports.share')}</button>
 
       <h2 className="mb-2 font-bold">{t('reports.itemWise')}</h2>
       <div className="card divide-y" style={{ borderColor: 'var(--border)' }}>

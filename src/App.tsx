@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect } from 'react'
 import { BarChart3, ReceiptText, Settings as SettingsIcon, ShoppingBasket, UtensilsCrossed } from 'lucide-react'
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { db, getMeta } from './db/db'
+import { autoBackupIfDue } from './platform'
 import Billing from './pages/Billing'
 import Bills from './pages/Bills'
 import Items from './pages/Items'
@@ -39,6 +41,14 @@ function BackupReminder() {
 export default function App() {
   const { t } = useTranslation()
   const shop = useLiveQuery(() => db.shop.get('shop'), [], 'loading' as const)
+
+  // Android/Windows: keep a daily backup copy on the device (checked hourly)
+  useEffect(() => {
+    const run = () => void autoBackupIfDue().catch((err) => console.warn('Automatic backup failed', err))
+    run()
+    const id = setInterval(run, 60 * 60 * 1000)
+    return () => clearInterval(id)
+  }, [])
 
   if (shop === 'loading') return null
   if (!shop) return <Setup />

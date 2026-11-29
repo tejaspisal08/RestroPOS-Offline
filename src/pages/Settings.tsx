@@ -1,14 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, Upload } from 'lucide-react'
+import { Download, FolderOpen, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import type { GstMode, Shop } from '../core/types'
 import { isValidUpiId } from '../core/upi'
-import { backupFileName, exportBackup, readBackup, restoreBackup, type Backup } from '../db/backup'
+import PrinterSettings from '../components/PrinterSettings'
+import { readBackup, restoreBackup, type Backup } from '../db/backup'
 import { db, getMeta } from '../db/db'
 import { LANGUAGES, setLanguage } from '../i18n'
-import { downloadFile } from '../print/output'
+import { platform, saveBackupForOwner } from '../platform'
 
 export default function Settings({ shop }: { shop: Shop }) {
   const { t, i18n } = useTranslation()
@@ -16,6 +17,7 @@ export default function Settings({ shop }: { shop: Shop }) {
   const [pending, setPending] = useState<Backup | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const lastBackup = useLiveQuery(() => getMeta('lastBackupAt'))
+  const autoBackup = useLiveQuery(() => getMeta('lastAutoBackupPath'))
   const set = <K extends keyof Shop>(k: K, v: Shop[K]) => setForm({ ...form, [k]: v })
 
   const save = async () => {
@@ -28,9 +30,8 @@ export default function Settings({ shop }: { shop: Shop }) {
 
   const backup = async () => {
     try {
-      const b = await exportBackup()
-      downloadFile(backupFileName(b), JSON.stringify(b))
-      toast.success(t('backup.saved'))
+      await saveBackupForOwner()
+      if (platform() !== 'android') toast.success(t('backup.saved'))
     } catch (err) {
       toast.error((err as Error).message)
     }
@@ -87,6 +88,8 @@ export default function Settings({ shop }: { shop: Shop }) {
         <button className="btn-primary w-full" onClick={save}>{t('common.save')}</button>
       </section>
 
+      <PrinterSettings shop={shop} />
+
       <section className="card space-y-3 p-4">
         <h2 className="text-lg font-bold">{t('settings.language')}</h2>
         <div className="grid grid-cols-3 gap-2">
@@ -104,6 +107,10 @@ export default function Settings({ shop }: { shop: Shop }) {
           <button className="btn-primary" onClick={backup}><Download size={18} />{t('backup.save')}</button>
           <button className="btn-secondary" onClick={() => fileRef.current?.click()}><Upload size={18} />{t('backup.restore')}</button>
         </div>
+        {platform() !== 'web' && <p className="muted text-sm">{autoBackup ? t('backup.auto', { path: autoBackup }) : t('backup.autoSoon')}</p>}
+        {platform() === 'windows' && (
+          <button className="btn-secondary w-full" onClick={() => void window.restroDesktop!.openBackupFolder()}><FolderOpen size={18} />{t('backup.openFolder')}</button>
+        )}
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         {pending && (
           <div className="rounded-lg bg-amber-50 p-3 text-sm">

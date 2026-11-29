@@ -10,3 +10,5 @@ android/app/build/
 electron/dist/
 # shop data exported while testing
 restropos-backup-*.json
+# Windows installer output
+release/

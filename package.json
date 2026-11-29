@@ -11,9 +11,17 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "app:windows": "npm run build && electron .",
+    "dist:windows": "npm run build && electron-builder --win --publish never",
+    "android:sync": "npm run build && cap sync android",
+    "android:apk": "npm run android:sync && cd android && gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/share": "^7.0.4",
     "dexie": "^4.3.0",
     "dexie-react-hooks": "^4.2.0",
     "i18next": "^26.0.3",
@@ -27,11 +35,14 @@
     "zustand": "^5.0.11"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
     "@eslint/js": "^9.39.1",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "autoprefixer": "^10.4.27",
+    "electron": "^37.10.3",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.4.24",
@@ -48,5 +59,45 @@
   "overrides": {
     "rollup": "4.59.0",
     "esbuild": "0.27.3"
+  },
+  "allowScripts": {
+    "electron@37.10.3": true
+  },
+  "main": "electron/main.cjs",
+  "author": "RestroPOS",
+  "build": {
+    "appId": "in.restropos.offline",
+    "productName": "RestroPOS",
+    "copyright": "RestroPOS",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "RestroPOS-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RestroPOS",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

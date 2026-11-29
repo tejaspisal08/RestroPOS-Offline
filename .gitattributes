@@ -1,0 +1,8 @@
+* text=auto
+# Run on Linux build machines: must keep LF
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.ico binary
+*.jar binary

@@ -26,7 +26,9 @@ async function sha256(text: string): Promise<string> {
 
 const body = (b: Omit<Backup, 'checksum'>) => JSON.stringify([b.format, b.version, b.exportedAt, b.shop, b.categories, b.items, b.bills, b.counters])
 
-export async function exportBackup(): Promise<Backup> {
+/** markAsOffDevice: the owner is taking this copy off the device, so the reminder resets.
+ *  Automatic on-device copies pass false. */
+export async function exportBackup({ markAsOffDevice = true } = {}): Promise<Backup> {
   const shop = await db.shop.get('shop')
   if (!shop) throw new Error('Nothing to back up yet')
   const data = {
@@ -35,7 +37,7 @@ export async function exportBackup(): Promise<Backup> {
     bills: await db.bills.toArray(), counters: await db.counters.toArray(),
   } as const
   const backup: Backup = { ...data, checksum: await sha256(body(data)) }
-  await setMeta('lastBackupAt', backup.exportedAt)
+  if (markAsOffDevice) await setMeta('lastBackupAt', backup.exportedAt)
   return backup
 }
 

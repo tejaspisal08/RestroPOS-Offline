@@ -24,15 +24,45 @@ The shop's data lives on its own device. Only the shop's own backups ever leave 
 - **Reports:** today, yesterday, this month or chosen dates; totals per payment mode; item-wise sales; share the summary on WhatsApp.
 - **Backup:** one file with everything, checked for damage when restored, plus a reminder after 3 days without one.
 
-## Run it
+## Get the apps
+
+GitHub builds both apps on every push (Actions → **Build apps** → the run → **Artifacts**):
+
+- **`android-apk`**: install it on the phone. Allow "Install unknown apps" for the app you open it with (Files, WhatsApp, Chrome).
+- **`windows-installer`**: `RestroPOS-Setup-x.y.z.exe`. It isn't code-signed yet, so Windows SmartScreen shows "Windows protected your PC": click **More info → Run anyway**. On PCs with Smart App Control (like the development laptop) it won't run at all until it's signed.
+
+Pushing a tag such as `v0.2.0` also creates a **GitHub Release** with both files attached, to share with shops.
+
+## Printing
+
+| Device | Printers |
+|---|---|
+| Android app | **Bluetooth** thermal printers (pair in the phone's Bluetooth settings first), **Wi-Fi/LAN** thermal printers (IP address, port 9100) |
+| Windows app | Any printer installed in Windows (**USB** thermal with its driver, Wi-Fi, office), printed silently; **Wi-Fi/LAN** thermal printers |
+| Browser | The print dialog |
+
+Every device can also send the bill on **WhatsApp or SMS**. Choose and test the printer in **Settings → Printer**; the choice is per device.
+
+Bluetooth and network printers get **ESC/POS** commands (`src/core/escpos.ts`). Thermal printers can't print Devanagari or "₹", so printed bills are in English with "Rs."
+
+## Backups in the apps
+
+The Android and Windows apps save a copy every day to **Documents/RestroPOS Backups** (the newest 30 are kept). That covers a cleared app or a bad restore, but not a lost or broken device, so the owner should still use **Save backup** (on Android it opens the share sheet: WhatsApp to self, Drive…).
+
+## Run it (development)
 
 ```bash
 npm install
-npm run dev        # http://localhost:5180
-npm test           # billing rules, database, receipts, translations
+npm run dev            # browser: http://localhost:5180
+npm test               # billing rules, database, receipts, ESC/POS, translations
 npm run lint
-npm run build      # dist/ — installable, works offline after the first load
+npm run build          # dist/ — installable PWA, works offline after the first load
+npm run app:windows    # Windows app (Electron) on the built files
+npm run dist:windows   # Windows installer -> release/
+npm run android:sync   # copy the build into android/ (open it in Android Studio to run on a phone)
 ```
+
+Building the APK on a PC needs Android Studio (JDK 21 + Android SDK). The CI build needs neither.
 
 On this Windows laptop, Smart App Control blocks newly released native build tools. `package.json` therefore pins `vite`, `rollup` and `esbuild` (`overrides`) to versions Windows already trusts. Keep them pinned unless a newer version is known to run.
 
@@ -40,8 +70,8 @@ On this Windows laptop, Smart App Control blocks newly released native build too
 
 | Phase | What |
 |---|---|
-| 1 ✅ | Core billing in the browser (this) |
-| 2 | **Android app** (Capacitor) and **Windows app** (Electron). Direct printing to **Bluetooth**, **USB** and **network** thermal printers (ESC/POS). Automatic daily backups to a folder. |
+| 1 ✅ | Core billing in the browser |
+| 2 ✅ | **Android app** (Capacitor) and **Windows app** (Electron). Direct printing to **Bluetooth**, **USB** and **network** thermal printers. Automatic daily backups to a folder. |
 | 3 | Shop types: **cake orders** (advance, delivery date, message on cake), **udhaar ledger** (balances, payments, reminders), **dhaba tables** (running bills), simple stock |
 | 4 | Licence keys for selling the app; several devices sharing one shop over local Wi-Fi |
 
@@ -50,7 +80,10 @@ On this Windows laptop, Smart App Control blocks newly released native build too
 ```
 src/core     money, GST, bill numbers, receipts, UPI. Pure functions, tested.
 src/db       on-device database (Dexie): bills, backup, reports, starter menus
-src/print    print dialog, WhatsApp/SMS links (phase 2 adds ESC/POS printers)
+src/print    print dialog, WhatsApp/SMS links
+src/platform one API over browser / Android / Windows: printing, links, backups
+electron/    Windows app (main.cjs, preload.cjs)
+android/     Android app (Capacitor); DevicePlugin.java = Bluetooth/network printing, links
 src/pages    Setup, Billing, Bills, Items, Reports, Settings
 src/i18n     en / hi / mr (a test keeps them in step)
 ```

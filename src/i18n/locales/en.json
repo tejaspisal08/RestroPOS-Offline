@@ -1,6 +1,19 @@
 {
-  "nav": { "billing": "Billing", "bills": "Bills", "items": "Items", "reports": "Reports", "settings": "Settings" },
-  "common": { "add": "Add", "apply": "Apply", "save": "Save", "saved": "Saved", "delete": "Delete", "cancel": "Cancel" },
+  "nav": {
+    "billing": "Billing",
+    "bills": "Bills",
+    "items": "Items",
+    "reports": "Reports",
+    "settings": "Settings"
+  },
+  "common": {
+    "add": "Add",
+    "apply": "Apply",
+    "save": "Save",
+    "saved": "Saved",
+    "delete": "Delete",
+    "cancel": "Cancel"
+  },
   "setup": {
     "title": "Set up your shop",
     "subtitle": "Works without internet. Takes one minute.",
@@ -17,7 +30,14 @@
     "badGstin": "GSTIN must be 15 letters and numbers",
     "done": "Shop ready!"
   },
-  "shopType": { "bakery": "Bakery / cakes", "sweets": "Sweet shop", "dhaba": "Dhaba", "restaurant": "Restaurant / hotel", "cafe": "Tea / café", "other": "Other" },
+  "shopType": {
+    "bakery": "Bakery / cakes",
+    "sweets": "Sweet shop",
+    "dhaba": "Dhaba",
+    "restaurant": "Restaurant / hotel",
+    "cafe": "Tea / café",
+    "other": "Other"
+  },
   "gstMode": {
     "none": "Not registered for GST",
     "noneHint": "Simple bills without tax",
@@ -26,8 +46,15 @@
     "regular": "Regular GST",
     "regularHint": "Tax invoice with CGST and SGST per item"
   },
-  "sellBy": { "piece": "Per piece", "weight": "By weight", "portion": "Half / Full" },
-  "weight": { "byWeight": "Weight", "byAmount": "₹ worth" },
+  "sellBy": {
+    "piece": "Per piece",
+    "weight": "By weight",
+    "portion": "Half / Full"
+  },
+  "weight": {
+    "byWeight": "Weight",
+    "byAmount": "₹ worth"
+  },
   "billing": {
     "search": "Search items",
     "favourites": "Favourites",
@@ -69,7 +96,9 @@
     "creditHint": "Udhaar (pay later) bills need a name or phone.",
     "confirm": "Confirm payment"
   },
-  "bill": { "print": "Print" },
+  "bill": {
+    "print": "Print"
+  },
   "bills": {
     "search": "Search bill no., name or phone",
     "none": "No bills yet",
@@ -135,6 +164,31 @@
     "never": "No backup yet. Tap here to save one.",
     "reminder": "Last backup was {{days}} days ago. Tap to save a new one.",
     "confirm": "Replace everything on this device with the backup of {{shop}} from {{date}} ({{bills}} bills)? Bills made here after that backup will be lost.",
-    "replace": "Replace"
+    "replace": "Replace",
+    "auto": "This device also keeps a daily copy: {{path}}",
+    "autoSoon": "This device will keep a daily copy after the first bill.",
+    "openFolder": "Open backup folder"
+  },
+  "printer": {
+    "title": "Printer",
+    "kind": {
+      "dialog": "Print dialog",
+      "windows": "Windows printer",
+      "bluetooth": "Bluetooth",
+      "network": "Wi-Fi / LAN"
+    },
+    "hint": {
+      "dialog": "Uses the print window of this device. Choose your printer there each time.",
+      "windows": "A printer installed in Windows (USB or Wi-Fi). Bills print straight away, without a dialog.",
+      "bluetooth": "Pair the printer in the phone's Bluetooth settings first (PIN is often 0000 or 1234), then tap Find.",
+      "network": "A thermal printer on the shop's Wi-Fi or cable network. Enter its IP address (printed on its self-test page)."
+    },
+    "none": "No printer chosen",
+    "find": "Find",
+    "noPaired": "No paired printers. Pair it in Bluetooth settings first.",
+    "cut": "Cut the paper after each bill",
+    "autoPrint": "Print the bill automatically after payment",
+    "test": "Print a test page",
+    "sent": "Sent to the printer"
   }
 }
