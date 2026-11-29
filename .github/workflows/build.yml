@@ -120,11 +120,20 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: out
           merge-multiple: true
+      - name: Release notes
+        id: notes
+        run: |
+          # Written notes for this version (docs/releases/<tag>.md), else GitHub's commit list
+          NOTES="docs/releases/${GITHUB_REF_NAME}.md"
+          if [ -f "$NOTES" ]; then echo "path=$NOTES" >> "$GITHUB_OUTPUT"; else echo "::warning::No $NOTES, using generated notes"; fi
       - uses: softprops/action-gh-release@v2
         with:
+          name: RestroPOS Offline ${{ github.ref_name }}
           files: out/*
-          generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.path }}
+          generate_release_notes: ${{ steps.notes.outputs.path == '' }}

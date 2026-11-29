@@ -1,7 +1,7 @@
 {
   "name": "restropos-offline",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Offline billing for bakeries, sweet shops, dhabas and small restaurants. No internet needed.",
   "type": "module",
   "scripts": {

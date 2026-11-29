@@ -34,6 +34,17 @@ GitHub builds both apps on every push (Actions → **Build apps** → the run �
 
 Pushing a tag such as `v0.2.0` also creates a **GitHub Release** with both files attached, to share with shops.
 
+## Releasing a version
+
+1. Set `"version"` in `package.json` (for example `0.3.0`). The Windows installer and the Android app both take it from there, and Android's version code is derived from it.
+2. Write `docs/releases/v0.3.0.md`: what's new, in words shop owners understand. It becomes the Release page.
+3. Commit to `main`, then tag and push:
+   ```bash
+   git tag -a v0.3.0 -m "RestroPOS Offline 0.3.0"
+   git push origin main v0.3.0
+   ```
+4. GitHub builds both apps and publishes the Release with the APK and the installer attached.
+
 ## Printing
 
 | Device | Printers |
