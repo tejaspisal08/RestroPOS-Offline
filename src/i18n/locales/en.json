@@ -228,5 +228,8 @@
     "addOne": "Add a table",
     "addFive": "Add 5 tables",
     "cannotTurnOff": "Settle the running table bills first"
+  },
+  "app": {
+    "pressAgainToExit": "Press back again to exit"
   }
 }

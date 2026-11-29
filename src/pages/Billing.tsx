@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRightLeft, ChefHat, Minus, Percent, Plus, Search, Shopp
 import { useMemo, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import BillActions from '../components/BillActions'
 import Modal from '../components/Modal'
 import PayDialog from '../components/PayDialog'
@@ -17,6 +17,7 @@ import type { Bill, CartLine, DiningTable, Item, Shop } from '../core/types'
 import { db } from '../db/db'
 import { moveOrder, nextKotNumber, tableOrder } from '../db/tables'
 import { loadPrinterSettings, printBill, printText } from '../platform'
+import { goBack, useBackLayer } from '../platform/back'
 import { useTicket, type TicketApi } from '../store/useTicket'
 
 /** /tables/:tableId: the running bill of one table */
@@ -31,6 +32,7 @@ export function TableBilling({ shop }: { shop: Shop }) {
 export default function Billing({ shop, table }: { shop: Shop; table?: DiningTable }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
+  const location = useLocation()
   const categories = useLiveQuery(() => db.categories.orderBy('sortOrder').toArray(), [], [])
   const items = useLiveQuery(() => db.items.orderBy('sortOrder').filter((i) => i.active).toArray(), [], [])
   const ticket = useTicket(table)
@@ -44,6 +46,9 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
   const [discounting, setDiscounting] = useState(false)
   const [moving, setMoving] = useState(false)
   const [sendingKot, setSendingKot] = useState(false)
+  useBackLayer(showCart, () => setShowCart(false)) // phone bill sheet
+  // After paying a table: back to the tables, without leaving the paid table in history
+  const leaveTable = () => navigate('/', { replace: true })
 
   const hasFavourites = items.some((i) => i.favourite)
   const activeFilter = filter === 'fav' && !hasFavourites ? 'all' : filter
@@ -141,7 +146,7 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
         <div className="space-y-2 p-3 pb-2">
           {table && (
             <div className="flex items-center gap-2">
-              <button className="btn-secondary px-3" onClick={() => navigate('/')} aria-label={t('tables.back')}><ArrowLeft size={18} /></button>
+              <button className="btn-secondary px-3" onClick={() => goBack(navigate, location)} aria-label={t('tables.back')}><ArrowLeft size={18} /></button>
               <h1 className="flex-1 truncate text-xl font-bold">{table.name}</h1>
               {ticket.openedAt && <span className="muted text-sm">{t('tables.since', { time: new Date(ticket.openedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) })}</span>}
             </div>
@@ -200,7 +205,7 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
         }} />
       )}
       {discounting && <DiscountDialog ticket={ticket} onClose={() => setDiscounting(false)} />}
-      {moving && table && <MoveDialog from={table} onClose={() => setMoving(false)} onMoved={(to) => { setMoving(false); navigate(`/tables/${to.id}`) }} />}
+      {moving && table && <MoveDialog from={table} onClose={() => setMoving(false)} onMoved={(to) => { setMoving(false); navigate(`/tables/${to.id}`, { replace: true }) }} />}
       {paying && (
         <PayDialog shop={shop} cart={ticket.lines} discount={ticket.discount} total={totals.total} table={table} onClose={() => setPaying(false)}
           onPaid={(bill) => {
@@ -210,9 +215,9 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
           }} />
       )}
       {paid && (
-        <Modal title={`${t('billing.paid')} · ${paid.number}`} onClose={() => { setPaid(null); if (table) navigate('/') }}>
+        <Modal title={`${t('billing.paid')} · ${paid.number}`} onClose={() => { setPaid(null); if (table) leaveTable() }}>
           <BillActions bill={paid} shop={shop} />
-          <button className="btn-primary mt-3 w-full py-3.5 text-lg" onClick={() => { setPaid(null); if (table) navigate('/') }}>
+          <button className="btn-primary mt-3 w-full py-3.5 text-lg" onClick={() => { setPaid(null); if (table) leaveTable() }}>
             {table ? t('tables.back') : t('billing.newBill')}
           </button>
         </Modal>

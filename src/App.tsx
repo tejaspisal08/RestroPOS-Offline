@@ -5,6 +5,7 @@ import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { db, getMeta } from './db/db'
 import { autoBackupIfDue } from './platform'
+import { useBackButton } from './platform/useBackButton'
 import Billing, { TableBilling } from './pages/Billing'
 import Bills from './pages/Bills'
 import Items from './pages/Items'
@@ -46,6 +47,7 @@ function BackupReminder() {
 export default function App() {
   const { t } = useTranslation()
   const shop = useLiveQuery(() => db.shop.get('shop'), [], 'loading' as const)
+  useBackButton()
 
   // Android/Windows: keep a daily backup copy on the device (checked hourly)
   useEffect(() => {

@@ -1,8 +1,10 @@
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useBackLayer } from '../platform/back'
 
 /** Full-screen sheet on phones, centred dialog on larger screens. */
 export default function Modal({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useBackLayer(true, onClose) // Android Back / Esc closes the dialog
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
       <div
