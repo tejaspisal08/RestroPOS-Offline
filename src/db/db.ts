@@ -54,3 +54,14 @@ export async function getMeta(key: string): Promise<string | undefined> {
 export async function setMeta(key: string, value: string): Promise<void> {
   await db.meta.put({ key, value })
 }
+
+/**
+ * Removes the shop and everything in it from this device (bills, items, numbering),
+ * so the app shows first-time setup again. Printer settings stay: they belong to the
+ * device. The caller must have confirmed with the owner and offered a backup.
+ */
+export async function eraseShop(): Promise<void> {
+  await db.transaction('rw', [db.shop, db.categories, db.items, db.bills, db.counters, db.meta], async () => {
+    await Promise.all([db.shop.clear(), db.categories.clear(), db.items.clear(), db.bills.clear(), db.counters.clear(), db.meta.clear()])
+  })
+}

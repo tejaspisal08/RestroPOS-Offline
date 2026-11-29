@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { CartLine, Shop } from '../core/types'
 import { exportBackup, readBackup, restoreBackup } from './backup'
 import { billsBetween, cancelBill, saveBill } from './bills'
-import { db, useDatabase } from './db'
+import { db, eraseShop, setMeta, useDatabase } from './db'
 import { summarise } from './report'
 import { createShop, starterMenu } from './seed'
 
@@ -65,6 +65,18 @@ describe('saving bills', () => {
     const r = summarise(await billsBetween(new Date(0), new Date(Date.now() + 1000)))
     expect([r.bills, r.cancelled, r.total, r.byMode.upi, r.byMode.cash]).toEqual([1, 1, 24000, 24000, 0])
     expect(r.items[0]).toMatchObject({ name: 'Motichoor ladoo', quantity: 500, amount: 24000 })
+  })
+})
+
+describe('start a new shop', () => {
+  it('erases the shop, its bills and numbering', async () => {
+    await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }] })
+    await setMeta('lastBackupAt', new Date().toISOString())
+    await eraseShop()
+    expect(await db.shop.get('shop')).toBeUndefined()
+    expect([await db.items.count(), await db.bills.count(), await db.counters.count(), await db.meta.count()]).toEqual([0, 0, 0, 0])
+    await createShop({ ...shopInput, name: 'New Dhaba', type: 'dhaba' }, true)
+    expect((await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }] })).seq).toBe(1)
   })
 })
 

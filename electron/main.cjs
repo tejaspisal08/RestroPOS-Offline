@@ -14,6 +14,11 @@ const BACKUP_KEEP = 30
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 
+// Where the shop's data lives. Fixed names, so it never depends on package.json, and
+// development runs (npm run app:windows) never touch a real shop's data.
+// Must stay the same across versions: changing it would make shops "lose" their data.
+app.setPath('userData', path.join(app.getPath('appData'), app.isPackaged ? 'RestroPOS' : 'RestroPOS-dev'))
+
 if (!app.requestSingleInstanceLock()) app.quit() // one till window per PC: two would fight over bill numbers
 
 let win = null

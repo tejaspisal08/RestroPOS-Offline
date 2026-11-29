@@ -7,7 +7,7 @@ import type { GstMode, Shop } from '../core/types'
 import { isValidUpiId } from '../core/upi'
 import PrinterSettings from '../components/PrinterSettings'
 import { readBackup, restoreBackup, type Backup } from '../db/backup'
-import { db, getMeta } from '../db/db'
+import { db, eraseShop, getMeta } from '../db/db'
 import { LANGUAGES, setLanguage } from '../i18n'
 import { platform, saveBackupForOwner } from '../platform'
 
@@ -15,6 +15,7 @@ export default function Settings({ shop }: { shop: Shop }) {
   const { t, i18n } = useTranslation()
   const [form, setForm] = useState(shop)
   const [pending, setPending] = useState<Backup | null>(null)
+  const [confirmName, setConfirmName] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const lastBackup = useLiveQuery(() => getMeta('lastBackupAt'))
   const autoBackup = useLiveQuery(() => getMeta('lastAutoBackupPath'))
@@ -53,6 +54,13 @@ export default function Settings({ shop }: { shop: Shop }) {
     await restoreBackup(pending)
     setPending(null)
     toast.success(t('backup.restored'))
+  }
+
+  const startOver = async () => {
+    await eraseShop()
+    localStorage.removeItem('restropos-cart')
+    toast.success(t('reset.done'))
+    // The app shows first-time setup as soon as the shop is gone
   }
 
   return (
@@ -121,6 +129,15 @@ export default function Settings({ shop }: { shop: Shop }) {
             </div>
           </div>
         )}
+      </section>
+
+      <section className="card space-y-3 border-red-200 p-4">
+        <h2 className="text-lg font-bold text-red-700">{t('reset.title')}</h2>
+        <p className="muted text-sm">{t('reset.explain')}</p>
+        <button className="btn-secondary w-full" onClick={backup}><Download size={18} />{t('reset.backupFirst')}</button>
+        <label className="label" htmlFor="confirm-name">{t('reset.typeName', { name: shop.name })}</label>
+        <input id="confirm-name" className="input" value={confirmName} onChange={(e) => setConfirmName(e.target.value)} autoComplete="off" />
+        <button className="btn-danger w-full" disabled={confirmName.trim() !== shop.name.trim()} onClick={startOver}>{t('reset.confirm')}</button>
       </section>
     </div>
   )

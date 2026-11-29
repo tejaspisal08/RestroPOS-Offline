@@ -190,5 +190,13 @@
     "autoPrint": "Print the bill automatically after payment",
     "test": "Print a test page",
     "sent": "Sent to the printer"
+  },
+  "reset": {
+    "title": "Start a new shop",
+    "explain": "Erases this shop from this device: items, bills and bill numbers. The app then shows the setup screen. Backups you saved are not affected, and you can restore one later.",
+    "backupFirst": "Save a backup first",
+    "typeName": "To confirm, type the shop name: {{name}}",
+    "confirm": "Erase and start a new shop",
+    "done": "Shop erased. Set up the new shop."
   }
 }
