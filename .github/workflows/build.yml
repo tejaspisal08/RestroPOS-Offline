@@ -37,6 +37,19 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - name: Android XML files are well-formed
+        run: |
+          python3 - <<'EOF'
+          import glob, sys, xml.dom.minidom
+          bad = 0
+          for f in glob.glob("android/app/src/main/**/*.xml", recursive=True):
+              try:
+                  xml.dom.minidom.parse(f)
+              except Exception as e:
+                  bad += 1
+                  print(f"::error file={f}::{e}")
+          sys.exit(1 if bad else 0)
+          EOF
 
   android:
     name: Android APK

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same as --bg in src/index.css -->
+    <!-- Same as the page background (bg variable) in src/index.css -->
     <color name="app_background">#FFF8F2</color>
 </resources>
