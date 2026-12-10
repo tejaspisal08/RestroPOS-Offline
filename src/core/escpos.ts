@@ -3,7 +3,9 @@
 // network printers. Printers that Windows has a driver for print through the driver.
 //
 // Thermal printers print ASCII reliably; Devanagari and "₹" are not in their code
-// pages, so the receipt is sent as plain ASCII ("₹" becomes "Rs.").
+// pages, so the receipt is sent as plain ASCII ("₹" becomes "Rs.", Hindi/Marathi words
+// are written in Latin letters by core/translit.ts).
+import { transliterate } from './translit'
 
 const ESC = 0x1b
 const GS = 0x1d
@@ -11,7 +13,9 @@ const LF = 0x0a
 
 /** Replace characters a thermal printer can't print. */
 export function toPrinterText(s: string): string {
-  return s
+  // Hindi/Marathi names (typed by the owner, or the translated starter menu, table names
+  // and Half/Full) in Latin letters: the printer would print each one as "?"
+  return transliterate(s)
     .replace(/₹/g, 'Rs.')
     .replace(/[–—]/g, '-')
     .replace(/[‘’]/g, "'")

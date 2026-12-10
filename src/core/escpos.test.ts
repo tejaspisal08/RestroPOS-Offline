@@ -7,7 +7,7 @@ describe('ESC/POS', () => {
   it('makes text printable on thermal printers', () => {
     expect(toPrinterText('Total ₹1,200.50 – thanks')).toBe('Total Rs.1,200.50 - thanks')
     expect(toPrinterText('Café 2 × Chai')).toBe('Cafe 2 x Chai')
-    expect(toPrinterText('शर्मा')).toMatch(/^\?+$/)
+    expect(toPrinterText('शर्मा')).toBe('Sharmaa') // Devanagari in Latin letters, not "?"
   })
 
   it('initialises, prints every line and cuts', () => {
