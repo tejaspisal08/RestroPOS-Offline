@@ -172,7 +172,16 @@
     "billsCount_one": "{{count}} bill",
     "billsCount_other": "{{count}} bills",
     "cancelledCount_one": "{{count}} cancelled",
-    "cancelledCount_other": "{{count}} cancelled"
+    "cancelledCount_other": "{{count}} cancelled",
+    "perDay": "Sales per day",
+    "perMonth": "Sales per month",
+    "showTable": "Show as table",
+    "colDay": "Day",
+    "colMonth": "Month",
+    "colBills": "Bills",
+    "topItems": "Top items",
+    "inDrawer": "in the cash drawer",
+    "notPaidYet": "not paid yet"
   },
   "settings": {
     "shop": "Shop details",

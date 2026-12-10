@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next'
 import { dayInput, dayStart, gramsText, nextDay } from '../core/format'
 import { formatRupees } from '../core/money'
 import { billsBetween } from '../db/bills'
-import { summarise } from '../db/report'
+import { salesBuckets, summarise } from '../db/report'
+import SalesChart from '../components/SalesChart'
 import { openLink } from '../platform'
 import { whatsappLink } from '../print/output'
 
@@ -29,9 +30,13 @@ export default function Reports() {
   const [from, setFrom] = useState(dayInput(new Date()))
   const [to, setTo] = useState(dayInput(new Date()))
   const [start, end] = rangeDates(range, from, to)
-  const report = useLiveQuery(async () => summarise(await billsBetween(start, end)), [start.getTime(), end.getTime()])
+  const data = useLiveQuery(async () => {
+    const bills = await billsBetween(start, end)
+    return { report: summarise(bills), chart: salesBuckets(bills, start, end) }
+  }, [start.getTime(), end.getTime()])
 
-  if (!report) return null
+  if (!data) return null
+  const { report, chart } = data
   // Which dates these figures cover, in the owner's language: "Thu, 10 Dec 2026" or "1 Dec – 10 Dec 2026"
   const locale = `${i18n.language}-IN`
   const oneDay = end.getTime() - start.getTime() <= DAY
@@ -46,6 +51,10 @@ export default function Reports() {
     `${t('reports.sales')}: ${formatRupees(report.total)} (${t('reports.billsCount', { count: report.bills })})`,
     ...(['cash', 'upi', 'card', 'credit'] as const).filter((m) => report.byMode[m]).map((m) => `${t(`pay.${m}`)}: ${formatRupees(report.byMode[m])}`),
     report.discount ? `${t('billing.discount')}: ${formatRupees(report.discount)}` : '',
+    // The best sellers, so an owner checking from home sees what moved
+    report.items.length
+      ? `${t('reports.topItems')}: ${report.items.slice(0, 3).map((i) => `${i.name} ${i.sellBy === 'weight' ? gramsText(i.quantity) : `× ${i.quantity}`}`).join(', ')}`
+      : '',
     report.cancelled ? t('reports.cancelledCount', { count: report.cancelled }) : '',
   ].filter(Boolean).join('\n')
 
@@ -93,9 +102,13 @@ export default function Reports() {
               <div key={m} className="card p-3">
                 <p className="muted text-sm">{t(`pay.${m}`)}</p>
                 <p className="text-lg font-bold">{formatRupees(report.byMode[m])}</p>
+                {/* Sales include udhaar, which isn't money yet: say which card is the cash to count */}
+                {m === 'cash' && <p className="muted text-xs">{t('reports.inDrawer')}</p>}
+                {m === 'credit' && <p className="muted text-xs">{t('reports.notPaidYet')}</p>}
               </div>
             ))}
           </div>
+          {!oneDay && <SalesChart by={chart.by} buckets={chart.buckets} />}
           {(report.discount > 0 || report.tax > 0) && (
             <div className="mb-3 grid grid-cols-2 gap-2">
               <div className="card p-3"><p className="muted text-sm">{t('billing.discount')}</p><p className="font-bold">{formatRupees(report.discount)}</p></div>

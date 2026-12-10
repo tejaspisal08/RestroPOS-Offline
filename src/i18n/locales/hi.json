@@ -172,7 +172,16 @@
     "billsCount_one": "{{count}} बिल",
     "billsCount_other": "{{count}} बिल",
     "cancelledCount_one": "{{count}} रद्द",
-    "cancelledCount_other": "{{count}} रद्द"
+    "cancelledCount_other": "{{count}} रद्द",
+    "perDay": "हर दिन की बिक्री",
+    "perMonth": "हर महीने की बिक्री",
+    "showTable": "टेबल के रूप में दिखाएँ",
+    "colDay": "दिन",
+    "colMonth": "महीना",
+    "colBills": "बिल",
+    "topItems": "सबसे ज़्यादा बिके",
+    "inDrawer": "गल्ले में",
+    "notPaidYet": "अभी बाकी"
   },
   "settings": {
     "shop": "दुकान की जानकारी",
