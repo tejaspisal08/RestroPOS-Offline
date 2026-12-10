@@ -58,7 +58,9 @@
   },
   "weight": {
     "byWeight": "Weight",
-    "byAmount": "₹ worth"
+    "byAmount": "₹ worth",
+    "grams": "Weight in grams",
+    "amount": "Amount in rupees"
   },
   "billing": {
     "search": "Search items",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allocate, billNumber, changeDue, computeBill, discountAmount, financialYear, lineGross, lineTax } from './billing'
+import { allocate, billNumber, changeDue, computeBill, discountAmount, financialYear, gramsForAmount, lineGross, lineTax } from './billing'
 import { divRoundHalfEven, divRoundHalfUp, formatRupees, parseRupees } from './money'
 import type { CartLine } from './types'
 
@@ -133,3 +133,21 @@ describe('bill numbers', () => {
     expect(changeDue(17000, 10000)).toBeNull()
   })
 })
+
+describe('"₹ worth" of a weighed item', () => {
+  it('never charges more than the amount asked for', () => {
+    const g = gramsForAmount(20000, 48000) // ₹200 of ladoo at ₹480/kg
+    expect(g).toBe(416)
+    expect(lineGross({ sellBy: 'weight', unitPrice: 48000, quantity: g })).toBe(19968) // ₹199.68, not ₹200.16
+    for (const [amount, perKg] of [[5000, 32000], [10000, 120000], [3333, 56000], [100, 48000], [99999, 77700]]) {
+      const grams = gramsForAmount(amount!, perKg!)
+      expect(lineGross({ sellBy: 'weight', unitPrice: perKg!, quantity: grams })).toBeLessThanOrEqual(amount!)
+      expect(lineGross({ sellBy: 'weight', unitPrice: perKg!, quantity: grams + 1 })).toBeGreaterThan(amount! - 1) // and as close as a gram allows
+    }
+  })
+  it('gives nothing for a zero amount or price', () => {
+    expect(gramsForAmount(0, 48000)).toBe(0)
+    expect(gramsForAmount(20000, 0)).toBe(0)
+  })
+})
+

@@ -16,6 +16,15 @@ export function lineGross(line: Pick<CartLine, 'sellBy' | 'unitPrice' | 'quantit
   return line.unitPrice * line.quantity
 }
 
+/**
+ * "₹200 worth" of a weighed item: the most grams whose price is not above the amount
+ * (rounded down: never charge more than the customer asked for). 0 if none fits.
+ */
+export function gramsForAmount(amount: Paise, pricePerKg: Paise): number {
+  if (amount <= 0 || pricePerKg <= 0) return 0
+  return Math.floor((amount * 1000) / pricePerKg)
+}
+
 /** Split a discount across amounts in proportion (largest remainder), never more than an amount. */
 export function allocate(total: Paise, amounts: Paise[]): Paise[] {
   const sum = amounts.reduce((a, b) => a + b, 0)

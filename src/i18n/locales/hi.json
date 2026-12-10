@@ -58,7 +58,9 @@
   },
   "weight": {
     "byWeight": "वज़न",
-    "byAmount": "₹ का"
+    "byAmount": "₹ का",
+    "grams": "वज़न ग्राम में",
+    "amount": "रकम रुपये में"
   },
   "billing": {
     "search": "आइटम खोजें",

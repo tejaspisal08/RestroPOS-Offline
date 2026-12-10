@@ -58,7 +58,9 @@
   },
   "weight": {
     "byWeight": "वजन",
-    "byAmount": "₹ चे"
+    "byAmount": "₹ चे",
+    "grams": "वजन ग्रॅममध्ये",
+    "amount": "रक्कम रुपयांत"
   },
   "billing": {
     "search": "वस्तू शोधा",
