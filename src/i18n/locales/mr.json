@@ -138,7 +138,16 @@
     "favourite": "आवडत्यांमध्ये दाखवा",
     "active": "विक्रीसाठी उपलब्ध",
     "needName": "वस्तूचे नाव टाका",
-    "needPrice": "शून्यापेक्षा जास्त किंमत टाका"
+    "needPrice": "शून्यापेक्षा जास्त किंमत टाका",
+    "rename": "नाव बदला",
+    "renameCategory": "प्रकाराचे नाव बदला",
+    "deleteCategory": "प्रकार काढा",
+    "needCategoryName": "प्रकाराचे नाव लिहा",
+    "notForSale": "विक्री बंद",
+    "size": "आकार",
+    "half": "हाफ",
+    "full": "फुल",
+    "removeSize": "{{size}} काढा"
   },
   "reports": {
     "title": "विक्री अहवाल",

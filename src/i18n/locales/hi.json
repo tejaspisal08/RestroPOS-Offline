@@ -138,7 +138,16 @@
     "favourite": "पसंदीदा में दिखाएँ",
     "active": "बिक्री के लिए उपलब्ध",
     "needName": "आइटम का नाम डालें",
-    "needPrice": "शून्य से ज़्यादा दाम डालें"
+    "needPrice": "शून्य से ज़्यादा दाम डालें",
+    "rename": "नाम बदलें",
+    "renameCategory": "श्रेणी का नाम बदलें",
+    "deleteCategory": "श्रेणी हटाएँ",
+    "needCategoryName": "श्रेणी का नाम लिखें",
+    "notForSale": "बिक्री बंद",
+    "size": "साइज़",
+    "half": "हाफ़",
+    "full": "फ़ुल",
+    "removeSize": "{{size}} हटाएँ"
   },
   "reports": {
     "title": "बिक्री रिपोर्ट",

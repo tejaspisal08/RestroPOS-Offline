@@ -138,7 +138,16 @@
     "favourite": "Show in favourites",
     "active": "Available for sale",
     "needName": "Enter the item name",
-    "needPrice": "Enter a price above zero"
+    "needPrice": "Enter a price above zero",
+    "rename": "Rename",
+    "renameCategory": "Rename category",
+    "deleteCategory": "Delete category",
+    "needCategoryName": "Enter the category name",
+    "notForSale": "Not for sale",
+    "size": "Size",
+    "half": "Half",
+    "full": "Full",
+    "removeSize": "Remove {{size}}"
   },
   "reports": {
     "title": "Sales report",
