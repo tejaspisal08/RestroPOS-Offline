@@ -6,6 +6,8 @@ import { dayInput, dayStart, gramsText, nextDay } from '../core/format'
 import { formatRupees } from '../core/money'
 import { billsBetween } from '../db/bills'
 import { salesBuckets, summarise } from '../db/report'
+import { creditDue, creditPaymentsBetween } from '../db/udhaar'
+import { db } from '../db/db'
 import SalesChart from '../components/SalesChart'
 import { openLink } from '../platform'
 import { whatsappLink } from '../print/output'
@@ -32,11 +34,18 @@ export default function Reports() {
   const [start, end] = rangeDates(range, from, to)
   const data = useLiveQuery(async () => {
     const bills = await billsBetween(start, end)
-    return { report: summarise(bills), chart: salesBuckets(bills, start, end) }
+    // Udhaar paid back in this period (its sale was counted on the bill's own day)
+    const back = await creditPaymentsBetween(start, end)
+    // Of this period's udhaar, what is still owed (paid back any time since counts)
+    const settledIds = new Set((await db.creditPayments.where('billId').anyOf(bills.map((b) => b.id)).toArray()).map((p) => p.billId))
+    const stillDue = bills.filter((b) => b.status !== 'cancelled' && !settledIds.has(b.id)).reduce((sum, b) => sum + creditDue(b), 0)
+    return { report: summarise(bills), chart: salesBuckets(bills, start, end), back, stillDue }
   }, [start.getTime(), end.getTime()])
 
   if (!data) return null
-  const { report, chart } = data
+  const { report, chart, back, stillDue } = data
+  const udhaarIn = back.reduce((sum, p) => sum + p.amount, 0)
+  const udhaarInCash = back.filter((p) => p.mode === 'cash').reduce((sum, p) => sum + p.amount, 0)
   // Which dates these figures cover, in the owner's language: "Thu, 10 Dec 2026" or "1 Dec – 10 Dec 2026"
   const locale = `${i18n.language}-IN`
   const oneDay = end.getTime() - start.getTime() <= DAY
@@ -44,13 +53,14 @@ export default function Reports() {
   const period = oneDay
     ? start.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
     : `${start.toLocaleDateString(locale, { day: 'numeric', month: 'short' })} – ${last.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}`
-  const empty = report.bills === 0 && report.cancelled === 0
+  const empty = report.bills === 0 && report.cancelled === 0 && udhaarIn === 0
 
   const summaryText = [
     `${t('reports.title')}: ${period}`,
     `${t('reports.sales')}: ${formatRupees(report.total)} (${t('reports.billsCount', { count: report.bills })})`,
     ...(['cash', 'upi', 'card', 'credit'] as const).filter((m) => report.byMode[m]).map((m) => `${t(`pay.${m}`)}: ${formatRupees(report.byMode[m])}`),
     report.discount ? `${t('billing.discount')}: ${formatRupees(report.discount)}` : '',
+    udhaarIn ? `${t('reports.udhaarIn')}: ${formatRupees(udhaarIn)}` : '',
     // The best sellers, so an owner checking from home sees what moved
     report.items.length
       ? `${t('reports.topItems')}: ${report.items.slice(0, 3).map((i) => `${i.name} ${i.sellBy === 'weight' ? gramsText(i.quantity) : `× ${i.quantity}`}`).join(', ')}`
@@ -103,11 +113,21 @@ export default function Reports() {
                 <p className="muted text-sm">{t(`pay.${m}`)}</p>
                 <p className="text-lg font-bold">{formatRupees(report.byMode[m])}</p>
                 {/* Sales include udhaar, which isn't money yet: say which card is the cash to count */}
-                {m === 'cash' && <p className="muted text-xs">{t('reports.inDrawer')}</p>}
-                {m === 'credit' && <p className="muted text-xs">{t('reports.notPaidYet')}</p>}
+                {m === 'cash' && <p className="muted text-xs">{udhaarInCash ? t('reports.drawerWithUdhaar', { amount: formatRupees(report.byMode.cash + udhaarInCash) }) : t('reports.inDrawer')}</p>}
+                {m === 'credit' && report.byMode.credit > 0 && (
+                  <p className="muted text-xs">
+                    {stillDue === report.byMode.credit ? t('reports.notPaidYet') : stillDue === 0 ? t('reports.allPaidBack') : t('reports.stillDue', { amount: formatRupees(stillDue) })}
+                  </p>
+                )}
               </div>
             ))}
           </div>
+          {udhaarIn > 0 && (
+            <div className="card mb-3 flex items-center justify-between p-3">
+              <p className="muted text-sm">{t('reports.udhaarIn')}</p>
+              <p className="font-bold">{formatRupees(udhaarIn)}</p>
+            </div>
+          )}
           {!oneDay && <SalesChart by={chart.by} buckets={chart.buckets} />}
           {(report.discount > 0 || report.tax > 0) && (
             <div className="mb-3 grid grid-cols-2 gap-2">

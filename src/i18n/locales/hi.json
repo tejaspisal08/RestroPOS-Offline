@@ -191,7 +191,11 @@
     "colBills": "बिल",
     "topItems": "सबसे ज़्यादा बिके",
     "inDrawer": "गल्ले में",
-    "notPaidYet": "अभी बाकी"
+    "notPaidYet": "अभी बाकी",
+    "udhaarIn": "उधार वापस मिला",
+    "drawerWithUdhaar": "वापस मिले उधार के साथ गल्ले में {{amount}}",
+    "stillDue": "{{amount}} अभी बाकी",
+    "allPaidBack": "सब चुकाया गया"
   },
   "settings": {
     "shop": "दुकान की जानकारी",
@@ -316,5 +320,18 @@
     "incomplete": "बैकअप फ़ाइल अधूरी है",
     "damaged": "बैकअप फ़ाइल ख़राब है (उसका checksum मेल नहीं खाता)",
     "badData": "बैकअप फ़ाइल में ऐसा डेटा है जो यह ऐप कभी नहीं लिखता ({{field}})। इसे वापस नहीं लाया गया।"
+  },
+  "udhaar": {
+    "dueButton": "बाकी उधार {{amount}}",
+    "title": "बाकी उधार",
+    "none": "किसी का उधार बाकी नहीं",
+    "noName": "बिना नाम",
+    "due": "बाकी उधार: {{amount}}",
+    "markPaid": "चुकता किया",
+    "howPaid": "कैसे चुकाया?",
+    "paidBack": "{{amount}} {{date}} को चुकाया · {{mode}}",
+    "marked": "उधार चुकता हुआ",
+    "dueTag": "बाकी",
+    "paidTag": "चुकाया"
   }
 }

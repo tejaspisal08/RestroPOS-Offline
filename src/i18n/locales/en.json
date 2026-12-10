@@ -191,7 +191,11 @@
     "colBills": "Bills",
     "topItems": "Top items",
     "inDrawer": "in the cash drawer",
-    "notPaidYet": "not paid yet"
+    "notPaidYet": "not paid yet",
+    "udhaarIn": "Udhaar paid back",
+    "drawerWithUdhaar": "{{amount}} in the drawer, with udhaar paid back",
+    "stillDue": "{{amount}} still due",
+    "allPaidBack": "all paid back"
   },
   "settings": {
     "shop": "Shop details",
@@ -316,5 +320,18 @@
     "incomplete": "The backup file is incomplete",
     "damaged": "The backup file is damaged (it does not match its checksum)",
     "badData": "The backup file has data this app would never write ({{field}}). It was not restored."
+  },
+  "udhaar": {
+    "dueButton": "Udhaar due {{amount}}",
+    "title": "Udhaar due",
+    "none": "Nobody owes udhaar",
+    "noName": "No name",
+    "due": "Udhaar due: {{amount}}",
+    "markPaid": "Mark as paid",
+    "howPaid": "How was it paid back?",
+    "paidBack": "{{amount}} paid back on {{date}} · {{mode}}",
+    "marked": "Udhaar marked as paid",
+    "dueTag": "Due",
+    "paidTag": "Paid back"
   }
 }

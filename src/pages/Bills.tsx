@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, HandCoins, Search } from 'lucide-react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
@@ -7,12 +7,19 @@ import BillActions from '../components/BillActions'
 import Modal from '../components/Modal'
 import { dayInput, dayStart, nextDay } from '../core/format'
 import { formatRupees } from '../core/money'
-import type { Bill, Shop } from '../core/types'
+import type { Bill, CreditPayment, Shop } from '../core/types'
 import { billsBetween, cancelBill } from '../db/bills'
 import { db } from '../db/db'
+import { creditDue, settleCredit, udhaarDue, unsettleCredit } from '../db/udhaar'
 
 /** A search looks through every day; it stops here so a phone stays quick */
 const SEARCH_LIMIT = 100
+
+type Filter = 'all' | 'cash' | 'upi' | 'card' | 'credit' | 'cancelled'
+const FILTERS: Filter[] = ['all', 'cash', 'upi', 'card', 'credit', 'cancelled']
+/** Cancelled bills only under "Cancelled"; a split bill under each way it was paid */
+const matches = (b: Bill, f: Filter) =>
+  f === 'all' || (f === 'cancelled' ? b.status === 'cancelled' : b.status !== 'cancelled' && b.payments.some((p) => p.mode === f))
 
 export default function Bills({ shop }: { shop: Shop }) {
   const { t, i18n } = useTranslation()
@@ -24,13 +31,20 @@ export default function Bills({ shop }: { shop: Shop }) {
   const [cancelling, setCancelling] = useState(false)
   const [reason, setReason] = useState('')
   const searching = query.trim() !== ''
+  const [filter, setFilter] = useState<Filter>('all')
+  const [showDue, setShowDue] = useState(false)
+  // Udhaar paid back, by bill: for the "Due" / "Paid back" tags and the bill sheet
+  const settled = useLiveQuery(async () => new Map((await db.creditPayments.toArray()).map((p) => [p.billId, p])), [], new Map<string, CreditPayment>())
+  const debtors = useLiveQuery(() => udhaarDue(), [], [])
+  const totalDue = debtors.reduce((sum, d) => sum + d.due, 0)
 
-  const bills = useLiveQuery(async () => {
+  const found = useLiveQuery(async () => {
     const q = query.trim()
     if (q) return (await db.bills.orderBy('createdAt').reverse().filter((b) => b.number.includes(q) || !!b.customer?.phone?.includes(q) || !!b.customer?.name?.toLowerCase().includes(q.toLowerCase())).limit(SEARCH_LIMIT).toArray())
     const from = dayStart(day)
     return billsBetween(from, nextDay(from))
   }, [day, query], [])
+  const bills = found.filter((b) => matches(b, filter))
 
   const doCancel = async () => {
     if (!open) return
@@ -48,6 +62,24 @@ export default function Bills({ shop }: { shop: Shop }) {
     setOpen(null)
     setCancelling(false)
     setReason('')
+  }
+
+  // Udhaar paid back: recorded beside the bill (never written into it), with Undo for a wrong tap
+  const markPaid = async (bill: Bill, mode: CreditPayment['mode']) => {
+    try {
+      const payment = await settleCredit(bill.id, mode)
+      toast(
+        (shown) => (
+          <span className="flex items-center gap-3">
+            {t('udhaar.marked')}
+            <button className="btn-secondary min-h-11 px-4" onClick={() => { void unsettleCredit(payment.id); toast.dismiss(shown.id) }}>{t('common.undo')}</button>
+          </span>
+        ),
+        { duration: 5000 },
+      )
+    } catch (err) {
+      toast.error((err as Error).message)
+    }
   }
 
   /** One day earlier or later; never past today */
@@ -68,7 +100,15 @@ export default function Bills({ shop }: { shop: Shop }) {
 
   return (
     <div className="mx-auto max-w-3xl p-3">
-      <h1 className="mb-3 text-xl font-bold">{t('nav.bills')}</h1>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h1 className="text-xl font-bold">{t('nav.bills')}</h1>
+        {/* Who still owes, across every day */}
+        {totalDue > 0 && (
+          <button className="btn-secondary border-amber-300 bg-amber-50 text-amber-900" onClick={() => setShowDue(true)}>
+            <HandCoins size={18} />{t('udhaar.dueButton', { amount: formatRupees(totalDue) })}
+          </button>
+        )}
+      </div>
 
       <div className="mb-3 space-y-2">
         {/* While searching, every day is searched: the day picker steps aside and says so */}
@@ -88,6 +128,13 @@ export default function Bills({ shop }: { shop: Shop }) {
           <label className="sr-only" htmlFor="bills-search">{t('bills.search')}</label>
           <input id="bills-search" className="input pl-10" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('bills.search')} />
         </div>
+        <div className="chip-row flex gap-2 overflow-x-auto pb-1 pr-6">
+          {FILTERS.map((f) => (
+            <button key={f} className={filter === f ? 'chip-on' : 'chip'} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {f === 'all' ? t('billing.all') : f === 'cancelled' ? t('bills.cancelledTag') : t(`pay.${f}`)}
+            </button>
+          ))}
+        </div>
         <p className="muted text-sm" role="status">
           {searching
             ? <>{t('bills.allDays')} · {t('bills.found', { count: bills.length })}{bills.length >= SEARCH_LIMIT ? ` · ${t('bills.capped', { count: SEARCH_LIMIT })}` : ''}</>
@@ -105,7 +152,12 @@ export default function Bills({ shop }: { shop: Shop }) {
           // Full contrast for cancelled bills: the tag and the struck-through amount say it
           <button key={b.id} onClick={() => setOpen(b)} className="card flex w-full items-center gap-3 p-3 text-left">
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{b.number} {b.status === 'cancelled' && <span className="ml-1 rounded bg-red-100 px-1.5 text-xs font-bold text-red-800">{t('bills.cancelledTag')}</span>}</p>
+              <p className="font-semibold">
+                {b.number} {b.status === 'cancelled' && <span className="ml-1 rounded bg-red-100 px-1.5 text-xs font-bold text-red-800">{t('bills.cancelledTag')}</span>}
+                {b.status !== 'cancelled' && creditDue(b) > 0 && (settled.has(b.id)
+                  ? <span className="ml-1 rounded bg-green-100 px-1.5 text-xs font-bold text-green-800">{t('udhaar.paidTag')}</span>
+                  : <span className="ml-1 rounded bg-amber-100 px-1.5 text-xs font-bold text-amber-900">{t('udhaar.dueTag')}</span>)}
+              </p>
               <p className="muted truncate text-sm">
                 {searching ? `${date(b)}, ` : ''}{time(b)} · {modeLabel(b)}
                 {b.table ? ` · ${b.table}` : ''}
@@ -129,6 +181,7 @@ export default function Bills({ shop }: { shop: Shop }) {
           {open.cancelled && (
             <p className="mb-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-800">{t('bills.cancelledReason', { reason: open.cancelled.reason })}</p>
           )}
+          {open.status === 'paid' && creditDue(open) > 0 && <UdhaarPanel bill={open} payment={settled.get(open.id)} onPaid={(mode) => void markPaid(open, mode)} />}
           <BillActions bill={open} shop={shop} />
           {open.status === 'paid' && !cancelling && (
             <button className="btn-secondary mt-3 w-full text-red-700" onClick={() => setCancelling(true)}>{t('bills.cancel')}</button>
@@ -146,6 +199,58 @@ export default function Bills({ shop }: { shop: Shop }) {
             </div>
           )}
         </Modal>
+      )}
+
+      {showDue && (
+        <Modal title={t('udhaar.title')} onClose={() => setShowDue(false)}>
+          {debtors.length === 0 && <p className="muted text-center">{t('udhaar.none')}</p>}
+          <div className="space-y-3">
+            {debtors.map((d) => (
+              <section key={d.key} className="card p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="min-w-0 font-semibold">{d.name || t('udhaar.noName')}{d.phone ? <span className="muted font-normal"> · {d.phone}</span> : ''}</p>
+                  <p className="shrink-0 text-lg font-bold">{formatRupees(d.due)}</p>
+                </div>
+                <div className="mt-2 space-y-1">
+                  {d.bills.map((b) => (
+                    <button key={b.id} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-sm hover:bg-black/5"
+                      onClick={() => { setShowDue(false); setOpen(b) }}>
+                      <span>{b.number} · {date(b)}</span><span className="font-semibold">{formatRupees(creditDue(b))}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
+/** On an udhaar bill: what is due and "Mark as paid", or when and how it was paid back */
+function UdhaarPanel({ bill, payment, onPaid }: { bill: Bill; payment?: CreditPayment; onPaid: (mode: CreditPayment['mode']) => void }) {
+  const { t, i18n } = useTranslation()
+  const [asking, setAsking] = useState(false)
+  if (payment) {
+    const when = new Date(payment.at).toLocaleDateString(`${i18n.language}-IN`, { day: 'numeric', month: 'short', year: 'numeric' })
+    return <p className="mb-3 rounded-lg bg-green-50 p-3 text-sm font-semibold text-green-800">{t('udhaar.paidBack', { amount: formatRupees(payment.amount), date: when, mode: t(`pay.${payment.mode}`) })}</p>
+  }
+  return (
+    <div className="mb-3 rounded-lg bg-amber-50 p-3">
+      <p className="font-semibold text-amber-900">{t('udhaar.due', { amount: formatRupees(creditDue(bill)) })}</p>
+      {asking ? (
+        <div className="mt-2">
+          <p className="mb-2 text-sm">{t('udhaar.howPaid')}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {(['cash', 'upi', 'card'] as const).map((m) => (
+              <button key={m} className="btn-primary" onClick={() => { setAsking(false); onPaid(m) }}>{t(`pay.${m}`)}</button>
+            ))}
+          </div>
+          <button className="btn-secondary mt-2 w-full" onClick={() => setAsking(false)}>{t('common.cancel')}</button>
+        </div>
+      ) : (
+        <button className="btn-secondary mt-2 w-full" onClick={() => setAsking(true)}><HandCoins size={18} />{t('udhaar.markPaid')}</button>
       )}
     </div>
   )

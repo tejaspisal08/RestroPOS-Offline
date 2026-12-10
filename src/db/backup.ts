@@ -1,7 +1,7 @@
 // Backup = one JSON file with everything. Owners keep it on a pen drive, Google Drive
 // or WhatsApp-to-self; restoring it on a new phone or PC brings the shop back.
 import { istDay } from '../core/format'
-import type { Bill, Category, DiningTable, Item, OpenOrder, Shop } from '../core/types'
+import type { Bill, Category, CreditPayment, DiningTable, Item, OpenOrder, Shop } from '../core/types'
 import { checkBackupData } from './backupCheck'
 import { BackupError } from './backupError'
 import { db, setMeta, type Counter } from './db'
@@ -9,7 +9,8 @@ import { db, setMeta, type Counter } from './db'
 const FORMAT = 'restropos-offline-backup'
 // 1: shop, categories, items, bills, counters
 // 2: + tables and running table bills
-const VERSION = 2
+// 3: + udhaar paid back (creditPayments)
+const VERSION = 3
 
 export interface Backup {
   format: typeof FORMAT
@@ -22,6 +23,7 @@ export interface Backup {
   counters: Counter[]
   tables?: DiningTable[] // version 2+
   openOrders?: OpenOrder[] // version 2+
+  creditPayments?: CreditPayment[] // version 3+
   checksum: string
 }
 
@@ -34,9 +36,11 @@ async function sha256(text: string): Promise<string> {
 // The checksummed content. Never change an existing version's list: old backups must still verify.
 const body = (b: Omit<Backup, 'checksum'>) =>
   JSON.stringify(
-    b.version >= 2
-      ? [b.format, b.version, b.exportedAt, b.shop, b.categories, b.items, b.bills, b.counters, b.tables ?? [], b.openOrders ?? []]
-      : [b.format, b.version, b.exportedAt, b.shop, b.categories, b.items, b.bills, b.counters],
+    b.version >= 3
+      ? [b.format, b.version, b.exportedAt, b.shop, b.categories, b.items, b.bills, b.counters, b.tables ?? [], b.openOrders ?? [], b.creditPayments ?? []]
+      : b.version >= 2
+        ? [b.format, b.version, b.exportedAt, b.shop, b.categories, b.items, b.bills, b.counters, b.tables ?? [], b.openOrders ?? []]
+        : [b.format, b.version, b.exportedAt, b.shop, b.categories, b.items, b.bills, b.counters],
   )
 
 /** markAsOffDevice: the owner is taking this copy off the device, so the reminder resets.
@@ -49,6 +53,7 @@ export async function exportBackup({ markAsOffDevice = true } = {}): Promise<Bac
     categories: await db.categories.toArray(), items: await db.items.toArray(),
     bills: await db.bills.toArray(), counters: await db.counters.toArray(),
     tables: await db.diningTables.toArray(), openOrders: await db.openOrders.toArray(),
+    creditPayments: await db.creditPayments.toArray(),
   } as const
   const backup: Backup = { ...data, checksum: await sha256(body(data)) }
   if (markAsOffDevice) await setMeta('lastBackupAt', backup.exportedAt)
@@ -80,9 +85,11 @@ export async function readBackup(text: string): Promise<Backup> {
   const { checksum, ...rest } = b
   if ((await sha256(body(rest))) !== checksum) throw new BackupError('damaged', 'The backup file is damaged (it does not match its checksum)')
   if (typeof b.exportedAt !== 'string' || Number.isNaN(Date.parse(b.exportedAt))) throw new BackupError('incomplete', 'The backup file is incomplete')
-  checkBackupData(b as unknown as Record<string, unknown>, b.version >= 2)
-  // Version 1 files have no tables, and their checksum doesn't cover any: ignore extras
-  return b.version >= 2 ? b : { ...b, tables: undefined, openOrders: undefined }
+  checkBackupData(b as unknown as Record<string, unknown>, b.version)
+  // Older files lack the later tables, and their checksum doesn't cover any: ignore extras
+  if (b.version < 2) return { ...b, tables: undefined, openOrders: undefined, creditPayments: undefined }
+  if (b.version < 3) return { ...b, creditPayments: undefined }
+  return b
 }
 
 /** Highest bill number per financial year, so numbering never reuses a restored number. */
@@ -97,8 +104,8 @@ function countersFor(b: Backup): Counter[] {
 
 /** Replaces everything on this device with the backup. */
 export async function restoreBackup(b: Backup): Promise<void> {
-  await db.transaction('rw', [db.shop, db.categories, db.items, db.bills, db.counters, db.diningTables, db.openOrders], async () => {
-    await Promise.all([db.shop.clear(), db.categories.clear(), db.items.clear(), db.bills.clear(), db.counters.clear(), db.diningTables.clear(), db.openOrders.clear()])
+  await db.transaction('rw', [db.shop, db.categories, db.items, db.bills, db.counters, db.diningTables, db.openOrders, db.creditPayments], async () => {
+    await Promise.all([db.shop.clear(), db.categories.clear(), db.items.clear(), db.bills.clear(), db.counters.clear(), db.diningTables.clear(), db.openOrders.clear(), db.creditPayments.clear()])
     await db.shop.put(b.shop)
     await db.categories.bulkPut(b.categories)
     await db.items.bulkPut(b.items)
@@ -106,5 +113,6 @@ export async function restoreBackup(b: Backup): Promise<void> {
     await db.counters.bulkPut(countersFor(b))
     await db.diningTables.bulkPut(b.tables ?? [])
     await db.openOrders.bulkPut(b.openOrders ?? [])
+    await db.creditPayments.bulkPut(b.creditPayments ?? [])
   })
 }

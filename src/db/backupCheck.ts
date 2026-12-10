@@ -151,9 +151,10 @@ function checkBill(v: unknown, where: string): Obj {
 
 /**
  * Throws with the first field that isn't what the app would have written.
- * `withTables`: version 2+ files carry tables and running table bills.
+ * Version 2+ files carry tables and running table bills; version 3+ udhaar paid back.
  */
-export function checkBackupData(b: Obj, withTables: boolean): void {
+export function checkBackupData(b: Obj, version: number): void {
+  const withTables = version >= 2
   try {
     checkShop(b.shop)
     arr(b.categories, 'categories').forEach((c, n) => {
@@ -191,6 +192,27 @@ export function checkBackupData(b: Obj, withTables: boolean): void {
         checkDiscount(o.discount, `openOrders[${n}].discount`)
         date(o.openedAt, `openOrders[${n}].openedAt`)
         date(o.updatedAt, `openOrders[${n}].updatedAt`)
+      })
+    }
+    if (version >= 3) {
+      // Udhaar paid back: only for a bill in this file that has udhaar, once per bill
+      const credit = new Map<unknown, number>()
+      arr(b.bills, 'bills').forEach((x) => {
+        const bill = x as Obj
+        const due = (bill.payments as Obj[]).filter((p) => p.mode === 'credit').reduce((sum, p) => sum + (p.amount as number), 0)
+        credit.set(bill.id, due)
+      })
+      const seen = new Set<unknown>()
+      arr(b.creditPayments ?? [], 'creditPayments').forEach((x, n) => {
+        const p = obj(x, `creditPayments[${n}]`)
+        str(p.id, `creditPayments[${n}].id`, ID)
+        str(p.billId, `creditPayments[${n}].billId`, ID)
+        if (!credit.get(p.billId)) fail(`creditPayments[${n}].billId`)
+        if (seen.has(p.billId)) fail(`creditPayments[${n}].billId (duplicate)`)
+        seen.add(p.billId)
+        if (int(p.amount, `creditPayments[${n}].amount`, 1) !== credit.get(p.billId)) fail(`creditPayments[${n}].amount`)
+        oneOf(p.mode, ['cash', 'upi', 'card'] as const, `creditPayments[${n}].mode`)
+        date(p.at, `creditPayments[${n}].at`)
       })
     }
   } catch (err) {
