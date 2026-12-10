@@ -4,6 +4,7 @@ import { backupFileName, exportBackup, readBackup, restoreBackup } from './backu
 import { billsBetween, cancelBill, saveBill } from './bills'
 import { db, eraseShop, setMeta, useDatabase } from './db'
 import { summarise } from './report'
+import { creditPaymentsBetween, settleCredit, udhaarDue, unsettleCredit } from './udhaar'
 import { createShop, starterMenu } from './seed'
 import { toPrinterText } from '../core/escpos'
 
@@ -14,6 +15,14 @@ const shopInput: Omit<Shop, 'id' | 'createdAt'> = {
 const ladoo: CartLine = { key: 'a', itemId: 'ladoo', name: 'Motichoor ladoo', sellBy: 'weight', unitPrice: 48000, quantity: 500, gstRateBp: 0 }
 const samosa: CartLine = { key: 'b', itemId: 'samosa', name: 'Samosa', sellBy: 'piece', unitPrice: 2000, quantity: 3, gstRateBp: 0 }
 let n = 0
+
+// The checksum has no secret: anyone can edit a file and recompute it. Every field is checked.
+const resign = async (b: Record<string, unknown>) => {
+  const parts = [b.format, b.version, b.exportedAt, b.shop, b.categories, b.items, b.bills, b.counters, b.tables ?? [], b.openOrders ?? []]
+  const body = JSON.stringify((b.version as number) >= 3 ? [...parts, b.creditPayments ?? []] : parts)
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
+  return JSON.stringify({ ...b, checksum: [...new Uint8Array(hash)].map((x) => x.toString(16).padStart(2, '0')).join('') })
+}
 
 beforeEach(async () => {
   useDatabase(`test-${++n}`)
@@ -119,12 +128,6 @@ describe('backup', () => {
     await expect(readBackup(JSON.stringify({ ...backup, version: 99 }))).rejects.toThrow(/newer version/)
   })
 
-  // The checksum has no secret: anyone can edit a file and recompute it. Every field is checked.
-  const resign = async (b: Record<string, unknown>) => {
-    const body = JSON.stringify([b.format, b.version, b.exportedAt, b.shop, b.categories, b.items, b.bills, b.counters, b.tables ?? [], b.openOrders ?? []])
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
-    return JSON.stringify({ ...b, checksum: [...new Uint8Array(hash)].map((x) => x.toString(16).padStart(2, '0')).join('') })
-  }
   it('refuses edited files whose fields the app would never write, even with a valid checksum', async () => {
     await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }] })
     const b = await exportBackup()
@@ -159,5 +162,55 @@ describe('backup', () => {
     const b = await exportBackup()
     expect(backupFileName({ ...b, exportedAt: '2026-11-30T20:00:00.000Z' })).toBe('restropos-backup-sharma-sweets-2026-12-01.json')
     expect(backupFileName({ ...b, exportedAt: '2026-11-30T10:00:00.000Z' }, 'before-restore')).toBe('restropos-backup-sharma-sweets-before-restore-2026-11-30.json')
+  })
+})
+
+describe('udhaar', () => {
+  const credit = (name: string, phone?: string) =>
+    saveBill({ cart: [samosa], payments: [{ mode: 'credit', amount: 6000 }], customer: { name, phone } })
+
+  it('lists who owes, settles once, and can be undone', async () => {
+    const a = await credit('Ramesh', '98765 43210')
+    await credit('ramesh', '+91 9876543210') // the same person, written differently
+    await credit('Suresh')
+    await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }] }) // not udhaar
+    let due = await udhaarDue()
+    expect(due.map((d) => [d.name, d.due, d.bills.length])).toEqual([['Ramesh', 12000, 2], ['Suresh', 6000, 1]])
+
+    const paid = await settleCredit(a.id, 'upi')
+    expect(paid).toMatchObject({ billId: a.id, amount: 6000, mode: 'upi' })
+    await expect(settleCredit(a.id, 'cash')).rejects.toThrow(/Already paid/)
+    expect((await db.bills.get(a.id))?.payments).toEqual([{ mode: 'credit', amount: 6000 }]) // the bill itself is unchanged
+    due = await udhaarDue()
+    expect(due[0]).toMatchObject({ name: 'ramesh', due: 6000 }) // only the bill written "ramesh" is still due
+    expect(await creditPaymentsBetween(new Date(Date.now() - 60000), new Date(Date.now() + 60000))).toHaveLength(1)
+
+    await unsettleCredit(paid.id)
+    expect((await udhaarDue())[0]!.due).toBe(12000)
+  })
+  it('refuses cancelled bills and bills without udhaar', async () => {
+    const c = await credit('Mohan')
+    await cancelBill(c.id, 'wrong bill')
+    await expect(settleCredit(c.id, 'cash')).rejects.toThrow(/cancelled/)
+    expect(await udhaarDue()).toEqual([])
+    const cash = await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }] })
+    await expect(settleCredit(cash.id, 'cash')).rejects.toThrow(/no udhaar/)
+  })
+  it('backs up udhaar paid back, and still reads version 2 files', async () => {
+    const c = await credit('Ramesh')
+    await settleCredit(c.id, 'cash')
+    const text = JSON.stringify(await exportBackup())
+    useDatabase(`test-${++n}-restore`)
+    await restoreBackup(await readBackup(text))
+    expect(await db.creditPayments.toArray()).toHaveLength(1)
+    expect(await udhaarDue()).toEqual([])
+
+    const { checksum: _c, creditPayments, ...rest } = JSON.parse(text)
+    void _c
+    // An older file (version 2, no creditPayments) restores as before
+    await expect(readBackup(await resign({ ...rest, version: 2 }))).resolves.toMatchObject({ version: 2 })
+    // A payment that doesn't match its bill's udhaar is refused
+    const wrong = [{ ...creditPayments[0], amount: 1 }]
+    await expect(readBackup(await resign({ ...rest, creditPayments: wrong }))).rejects.toThrow(/creditPayments\[0\]\.amount/)
   })
 })

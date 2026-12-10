@@ -140,3 +140,15 @@ export interface Bill {
   status: 'paid' | 'cancelled'
   cancelled?: { at: string; reason: string }
 }
+
+/**
+ * Udhaar paid back. Kept beside the bill, never written into it: bills are never edited
+ * after saving. One per bill (the whole udhaar amount), on the day it was received.
+ */
+export interface CreditPayment {
+  id: string
+  billId: string
+  amount: Paise
+  mode: 'cash' | 'upi' | 'card'
+  at: string // ISO, when the money came in
+}

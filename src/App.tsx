@@ -72,7 +72,7 @@ export default function App() {
       <nav className="order-last flex shrink-0 justify-around border-t bg-white md:order-first md:w-24 md:flex-col md:justify-start md:gap-1 md:border-r md:border-t-0 md:py-3" style={{ borderColor: 'var(--border)' }}>
         {nav.map(({ to, key, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'}
-            className={({ isActive }) => `flex flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-semibold md:flex-none md:py-3 ${isActive ? 'text-brand' : 'muted'}`}>
+            className={({ isActive }) => `flex flex-1 flex-col items-center gap-0.5 px-1 py-2 text-xs font-semibold md:flex-none md:py-3 ${isActive ? 'text-brand' : 'muted'}`}>
             <Icon size={22} />
             {t(key)}
           </NavLink>

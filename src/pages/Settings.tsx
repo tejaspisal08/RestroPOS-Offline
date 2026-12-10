@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Download, FolderOpen, History, Upload } from 'lucide-react'
 import { cloneElement, useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import type { GstMode, Shop } from '../core/types'
@@ -41,6 +42,11 @@ const SECTIONS = ['language', 'shop', 'billing', 'tables', 'printer', 'backup'] 
 
 export default function Settings({ shop }: { shop: Shop }) {
   const { t, i18n } = useTranslation()
+  // The backup banner links to #backup: open at that section (the router keeps the page in the address's #)
+  const location = useLocation()
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [location.hash])
   const [form, setFormState] = useState(() => loadDraft(shop))
   const setForm = (next: ShopForm) => {
     setFormState(next)
@@ -99,9 +105,10 @@ export default function Settings({ shop }: { shop: Shop }) {
 
   const save = async () => {
     const found: FormErrors = {}
-    if (!form.name.trim()) found.name = t('settings.needName')
-    if (form.upiId?.trim() && !isValidUpiId(form.upiId)) found.upiId = t('setup.badUpi')
-    if (form.gstMode !== 'none' && !/^[0-9A-Z]{15}$/.test((form.gstin ?? '').trim().toUpperCase())) found.gstin = t('setup.badGstin')
+    // Message keys, translated when shown: the language switch is on this page too
+    if (!form.name.trim()) found.name = 'settings.needName'
+    if (form.upiId?.trim() && !isValidUpiId(form.upiId)) found.upiId = 'setup.badUpi'
+    if (form.gstMode !== 'none' && !/^[0-9A-Z]{15}$/.test((form.gstin ?? '').trim().toUpperCase())) found.gstin = 'setup.badGstin'
     const first = (['name', 'upiId', 'gstin'] as const).find((k) => found[k])
     if (first) {
       // The message is under the field; bring the field into view, it may be far above
@@ -217,11 +224,11 @@ export default function Settings({ shop }: { shop: Shop }) {
 
       <section id="shop" className="card space-y-3 p-4">
         <h2 className="text-lg font-bold">{t('settings.shop')}</h2>
-        <Field id="settings-name" label={t('setup.shopName')} error={errors.name}><input className="input" value={form.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field id="settings-name" label={t('setup.shopName')} error={errors.name && t(errors.name)}><input className="input" value={form.name} onChange={(e) => set('name', e.target.value)} /></Field>
         <Field id="settings-phone" label={t('setup.phone')}><input className="input" inputMode="tel" value={form.phone ?? ''} onChange={(e) => set('phone', e.target.value)} /></Field>
         <Field id="settings-address" label={t('settings.address')}><textarea className="input" rows={2} value={form.address ?? ''} onChange={(e) => set('address', e.target.value)} /></Field>
         <Field id="settings-fssai" label="FSSAI"><input className="input" value={form.fssai ?? ''} onChange={(e) => set('fssai', e.target.value)} maxLength={14} /></Field>
-        <Field id="settings-upiId" label={t('setup.upi')} error={errors.upiId}><input className="input" value={form.upiId ?? ''} onChange={(e) => set('upiId', e.target.value)} autoCapitalize="none" /></Field>
+        <Field id="settings-upiId" label={t('setup.upi')} error={errors.upiId && t(errors.upiId)}><input className="input" value={form.upiId ?? ''} onChange={(e) => set('upiId', e.target.value)} autoCapitalize="none" /></Field>
       </section>
 
       <section id="billing" className="card space-y-3 p-4">
@@ -231,7 +238,7 @@ export default function Settings({ shop }: { shop: Shop }) {
             {(['none', 'composition', 'regular'] as GstMode[]).map((m) => <option key={m} value={m}>{t(`gstMode.${m}`)}</option>)}
           </select>
         </Field>
-        {form.gstMode !== 'none' && <Field id="settings-gstin" label="GSTIN" error={errors.gstin}><input className="input uppercase" value={form.gstin ?? ''} onChange={(e) => set('gstin', e.target.value)} maxLength={15} /></Field>}
+        {form.gstMode !== 'none' && <Field id="settings-gstin" label="GSTIN" error={errors.gstin && t(errors.gstin)}><input className="input uppercase" value={form.gstin ?? ''} onChange={(e) => set('gstin', e.target.value)} maxLength={15} /></Field>}
         {form.gstMode === 'regular' && (
           <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="h-6 w-6 shrink-0 accent-[#E85D26]" checked={form.pricesIncludeTax} onChange={(e) => set('pricesIncludeTax', e.target.checked)} />{t('settings.pricesIncludeTax')}</label>
         )}

@@ -32,7 +32,8 @@
     "start": "Start billing",
     "badUpi": "That UPI ID doesn't look right (example: shopname@okaxis)",
     "badGstin": "GSTIN must be 15 letters and numbers",
-    "done": "Shop ready!"
+    "done": "Shop ready!",
+    "gstin": "GSTIN (15 letters and numbers)"
   },
   "shopType": {
     "bakery": "Bakery / cakes",
@@ -57,7 +58,9 @@
   },
   "weight": {
     "byWeight": "Weight",
-    "byAmount": "₹ worth"
+    "byAmount": "₹ worth",
+    "grams": "Weight in grams",
+    "amount": "Amount in rupees"
   },
   "billing": {
     "search": "Search items",
@@ -83,7 +86,11 @@
     "remove": "Remove {{name}}",
     "removed": "{{name}} removed",
     "cleared": "Bill cleared",
-    "searchKeys": "Search items (press /)"
+    "searchKeys": "Search items (press /)",
+    "discountPercent": "Discount in percent",
+    "discountAmount": "Discount in rupees",
+    "discountOff": "{{amount}} off",
+    "newTotal": "New total {{amount}}"
   },
   "pay": {
     "title": "Collect",
@@ -113,14 +120,24 @@
   },
   "bills": {
     "search": "Search bill no., name or phone",
-    "none": "No bills yet",
     "cancel": "Cancel this bill",
     "reason": "Reason for cancelling",
     "cancelHint": "Cancelled bills keep their number and stay in the records.",
     "confirmCancel": "Cancel bill",
     "cancelled": "Bill cancelled",
     "cancelledTag": "Cancelled",
-    "cancelledReason": "Cancelled: {{reason}}"
+    "cancelledReason": "Cancelled: {{reason}}",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "day": "Day",
+    "allDays": "All days",
+    "found_one": "{{count}} bill found",
+    "found_other": "{{count}} bills found",
+    "capped": "showing the newest {{count}}",
+    "noneDay": "No bills on this day",
+    "noMatch": "No bills match",
+    "keep": "Keep bill"
   },
   "items": {
     "add": "Add item",
@@ -181,7 +198,11 @@
     "colBills": "Bills",
     "topItems": "Top items",
     "inDrawer": "in the cash drawer",
-    "notPaidYet": "not paid yet"
+    "notPaidYet": "not paid yet",
+    "udhaarIn": "Udhaar paid back",
+    "drawerWithUdhaar": "{{amount}} in the drawer, with udhaar paid back",
+    "stillDue": "{{amount}} still due",
+    "allPaidBack": "all paid back"
   },
   "settings": {
     "shop": "Shop details",
@@ -306,5 +327,18 @@
     "incomplete": "The backup file is incomplete",
     "damaged": "The backup file is damaged (it does not match its checksum)",
     "badData": "The backup file has data this app would never write ({{field}}). It was not restored."
+  },
+  "udhaar": {
+    "dueButton": "Udhaar due {{amount}}",
+    "title": "Udhaar due",
+    "none": "Nobody owes udhaar",
+    "noName": "No name",
+    "due": "Udhaar due: {{amount}}",
+    "markPaid": "Mark as paid",
+    "howPaid": "How was it paid back?",
+    "paidBack": "{{amount}} paid back on {{date}} · {{mode}}",
+    "marked": "Udhaar marked as paid",
+    "dueTag": "Due",
+    "paidTag": "Paid back"
   }
 }

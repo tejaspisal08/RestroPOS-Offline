@@ -35,6 +35,7 @@ CI (`.github/workflows/build.yml`) builds the debug APK (Linux, JDK 21) and the 
   - Add a test to `billing.test.ts` for any change.
 - **Bill numbers:** `saveBill` (`db/bills.ts`) assigns `<prefix>/<FY>/<seq>` inside the same Dexie transaction that writes the bill. The FY is Indian (IST, from 1 April). Never number bills anywhere else.
 - **Bills are never deleted or edited after saving.** Cancellation sets `status: 'cancelled'` plus a reason. Reports skip cancelled bills but count them.
+  - Udhaar paid back is a `CreditPayment` beside the bill (`db/udhaar.ts`, table `creditPayments`, one per bill), never an edit to it. Reports count it on the day the money came in.
 - **Backups** (`db/backup.ts`) carry a SHA-256 checksum over a fixed field order (`body()`). The checksum has no secret (anyone can recompute it), so it only catches damage: a backup file is untrusted input. Adding a table means:
   - add it to `body()`, `exportBackup` and `restoreBackup`;
   - add checks for its fields to `db/backupCheck.ts` (and for any new field on an existing record);

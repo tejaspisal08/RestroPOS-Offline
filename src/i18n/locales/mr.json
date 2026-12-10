@@ -32,7 +32,8 @@
     "start": "बिलिंग सुरू करा",
     "badUpi": "UPI ID बरोबर वाटत नाही (उदा. shopname@okaxis)",
     "badGstin": "GSTIN मध्ये 15 अक्षरे आणि अंक असावेत",
-    "done": "दुकान तयार आहे!"
+    "done": "दुकान तयार आहे!",
+    "gstin": "GSTIN (15 अक्षरे आणि अंक)"
   },
   "shopType": {
     "bakery": "बेकरी / केक",
@@ -57,7 +58,9 @@
   },
   "weight": {
     "byWeight": "वजन",
-    "byAmount": "₹ चे"
+    "byAmount": "₹ चे",
+    "grams": "वजन ग्रॅममध्ये",
+    "amount": "रक्कम रुपयांत"
   },
   "billing": {
     "search": "वस्तू शोधा",
@@ -83,7 +86,11 @@
     "remove": "{{name}} काढा",
     "removed": "{{name}} काढले",
     "cleared": "बिल रिकामे केले",
-    "searchKeys": "वस्तू शोधा (/ दाबा)"
+    "searchKeys": "वस्तू शोधा (/ दाबा)",
+    "discountPercent": "सूट टक्क्यांत",
+    "discountAmount": "सूट रुपयांत",
+    "discountOff": "{{amount}} सूट",
+    "newTotal": "नवीन एकूण {{amount}}"
   },
   "pay": {
     "title": "घ्या",
@@ -113,14 +120,24 @@
   },
   "bills": {
     "search": "बिल क्रमांक, नाव किंवा फोन शोधा",
-    "none": "अजून बिले नाहीत",
     "cancel": "हे बिल रद्द करा",
     "reason": "रद्द करण्याचे कारण",
     "cancelHint": "रद्द बिलाचा क्रमांक कायम राहतो आणि ते नोंदीत राहते.",
     "confirmCancel": "बिल रद्द करा",
     "cancelled": "बिल रद्द झाले",
     "cancelledTag": "रद्द",
-    "cancelledReason": "रद्द: {{reason}}"
+    "cancelledReason": "रद्द: {{reason}}",
+    "prevDay": "मागचा दिवस",
+    "nextDay": "पुढचा दिवस",
+    "today": "आज",
+    "day": "दिवस",
+    "allDays": "सर्व दिवस",
+    "found_one": "{{count}} बिल सापडले",
+    "found_other": "{{count}} बिले सापडली",
+    "capped": "सर्वात नवीन {{count}} दाखवत आहे",
+    "noneDay": "या दिवशी एकही बिल नाही",
+    "noMatch": "एकही बिल सापडले नाही",
+    "keep": "बिल ठेवा"
   },
   "items": {
     "add": "वस्तू जोडा",
@@ -181,7 +198,11 @@
     "colBills": "बिले",
     "topItems": "सर्वाधिक विकले",
     "inDrawer": "गल्ल्यात",
-    "notPaidYet": "अजून बाकी"
+    "notPaidYet": "अजून बाकी",
+    "udhaarIn": "उधारी परत मिळाली",
+    "drawerWithUdhaar": "परत मिळालेल्या उधारीसह गल्ल्यात {{amount}}",
+    "stillDue": "{{amount}} अजून बाकी",
+    "allPaidBack": "सर्व चुकती झाली"
   },
   "settings": {
     "shop": "दुकानाची माहिती",
@@ -306,5 +327,18 @@
     "incomplete": "बॅकअप फाइल अपूर्ण आहे",
     "damaged": "बॅकअप फाइल खराब झाली आहे (तिचा checksum जुळत नाही)",
     "badData": "बॅकअप फाइलमध्ये असा डेटा आहे जो हे ॲप कधीच लिहित नाही ({{field}}). ती परत आणली नाही."
+  },
+  "udhaar": {
+    "dueButton": "बाकी उधारी {{amount}}",
+    "title": "बाकी उधारी",
+    "none": "कोणाचीही उधारी बाकी नाही",
+    "noName": "नाव नाही",
+    "due": "बाकी उधारी: {{amount}}",
+    "markPaid": "चुकती झाली",
+    "howPaid": "कशी परत दिली?",
+    "paidBack": "{{amount}} {{date}} रोजी परत दिले · {{mode}}",
+    "marked": "उधारी चुकती झाली",
+    "dueTag": "बाकी",
+    "paidTag": "चुकती"
   }
 }
