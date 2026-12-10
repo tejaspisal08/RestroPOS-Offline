@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ArrowRightLeft, ChefHat, Minus, Percent, Plus, Search, ShoppingBasket, Star, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -18,6 +18,7 @@ import { db } from '../db/db'
 import { moveOrder, nextKotNumber, tableOrder } from '../db/tables'
 import { loadPrinterSettings, printBill, printText } from '../platform'
 import { goBack, useBackLayer } from '../platform/back'
+import { hasMouse } from '../core/pointer'
 import { useTicket, type TicketApi } from '../store/useTicket'
 
 /** /tables/:tableId: the running bill of one table */
@@ -38,6 +39,19 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
   const ticket = useTicket(table)
   const [filter, setFilter] = useState<'fav' | 'all' | string>('fav')
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
+  // Keyboard (Windows counters): "/" jumps to search, unless typing somewhere or a dialog is open
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable]') || document.querySelector('[role=dialog]')) return
+      e.preventDefault()
+      searchRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const [weighing, setWeighing] = useState<{ item: Item; line?: CartLine } | null>(null)
   const [portioning, setPortioning] = useState<Item | null>(null)
   const [paying, setPaying] = useState(false)
@@ -185,9 +199,20 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
           )}
           <div className="relative">
             <Search className="muted absolute left-3 top-3" size={20} />
-            <input className="input pl-10" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('billing.search')} aria-label={t('billing.search')} />
+            <input ref={searchRef} className="input pl-10" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t('billing.search')}
+              placeholder={hasMouse() ? t('billing.searchKeys') : t('billing.search')}
+              onKeyDown={(e) => {
+                // Enter adds the item when the search found exactly one; then ready for the next
+                if (e.key === 'Enter' && query.trim() && visible.length === 1) {
+                  tap(visible[0]!)
+                  setQuery('')
+                } else if (e.key === 'Escape' && query) {
+                  e.stopPropagation()
+                  setQuery('')
+                }
+              }} />
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="chip-row flex gap-2 overflow-x-auto pb-1 pr-6">
             {hasFavourites && <button className={activeFilter === 'fav' ? 'chip-on' : 'chip'} aria-pressed={activeFilter === 'fav'} onClick={() => setFilter('fav')}><Star size={14} className="-mt-0.5 mr-1 inline" />{t('billing.favourites')}</button>}
             <button className={activeFilter === 'all' ? 'chip-on' : 'chip'} aria-pressed={activeFilter === 'all'} onClick={() => setFilter('all')}>{t('billing.all')}</button>
             {categories.map((c) => (

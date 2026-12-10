@@ -35,4 +35,8 @@ body {
   .chip { @apply inline-flex min-h-11 items-center whitespace-nowrap rounded-full border px-4 text-sm font-medium; border-color: var(--border); }
   .chip-on { @apply chip border-brand bg-brand text-white; }
   .muted { color: var(--muted); }
+  /* Sideways chip rows: no scrollbar (Windows draws a thick grey one); the right edge fades
+     out so the row still reads as "more this way" */
+  .chip-row { scrollbar-width: none; mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+  .chip-row::-webkit-scrollbar { display: none; }
 }

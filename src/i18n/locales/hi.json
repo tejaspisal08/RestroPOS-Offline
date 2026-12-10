@@ -82,7 +82,8 @@
     "more": "{{name}} एक और",
     "remove": "{{name}} हटाएँ",
     "removed": "{{name}} हटाया गया",
-    "cleared": "बिल खाली किया गया"
+    "cleared": "बिल खाली किया गया",
+    "searchKeys": "आइटम खोजें (/ दबाएँ)"
   },
   "pay": {
     "title": "लें",

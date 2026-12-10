@@ -82,7 +82,8 @@
     "more": "{{name}} आणखी एक",
     "remove": "{{name}} काढा",
     "removed": "{{name}} काढले",
-    "cleared": "बिल रिकामे केले"
+    "cleared": "बिल रिकामे केले",
+    "searchKeys": "वस्तू शोधा (/ दाबा)"
   },
   "pay": {
     "title": "घ्या",

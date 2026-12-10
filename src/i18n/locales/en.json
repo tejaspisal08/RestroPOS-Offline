@@ -82,7 +82,8 @@
     "more": "One more {{name}}",
     "remove": "Remove {{name}}",
     "removed": "{{name}} removed",
-    "cleared": "Bill cleared"
+    "cleared": "Bill cleared",
+    "searchKeys": "Search items (press /)"
   },
   "pay": {
     "title": "Collect",
