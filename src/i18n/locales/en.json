@@ -148,7 +148,13 @@
     "size": "Size",
     "half": "Half",
     "full": "Full",
-    "removeSize": "Remove {{size}}"
+    "removeSize": "Remove {{size}}",
+    "reorder": "Change order",
+    "reorderDone": "Done",
+    "reorderHint": "Move categories and items up or down. Billing shows them in this order.",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "noMatch": "No items match"
   },
   "reports": {
     "title": "Sales report",

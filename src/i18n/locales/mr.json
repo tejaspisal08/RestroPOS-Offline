@@ -148,7 +148,13 @@
     "size": "आकार",
     "half": "हाफ",
     "full": "फुल",
-    "removeSize": "{{size}} काढा"
+    "removeSize": "{{size}} काढा",
+    "reorder": "क्रम बदला",
+    "reorderDone": "झाले",
+    "reorderHint": "प्रकार आणि पदार्थ वर किंवा खाली हलवा. बिलिंगमध्ये ते याच क्रमाने दिसतील.",
+    "moveUp": "{{name}} वर हलवा",
+    "moveDown": "{{name}} खाली हलवा",
+    "noMatch": "एकही पदार्थ सापडला नाही"
   },
   "reports": {
     "title": "विक्री अहवाल",

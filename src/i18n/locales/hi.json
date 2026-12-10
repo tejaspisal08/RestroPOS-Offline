@@ -148,7 +148,13 @@
     "size": "साइज़",
     "half": "हाफ़",
     "full": "फ़ुल",
-    "removeSize": "{{size}} हटाएँ"
+    "removeSize": "{{size}} हटाएँ",
+    "reorder": "क्रम बदलें",
+    "reorderDone": "हो गया",
+    "reorderHint": "श्रेणियाँ और आइटम ऊपर या नीचे करें। बिलिंग में वे इसी क्रम में दिखेंगे।",
+    "moveUp": "{{name}} ऊपर करें",
+    "moveDown": "{{name}} नीचे करें",
+    "noMatch": "कोई आइटम नहीं मिला"
   },
   "reports": {
     "title": "बिक्री रिपोर्ट",
