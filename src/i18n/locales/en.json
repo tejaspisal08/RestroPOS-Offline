@@ -156,10 +156,16 @@
     "month": "This month",
     "custom": "Dates",
     "sales": "Sales",
-    "bills": "bills",
-    "cancelled": "cancelled",
     "share": "Send summary on WhatsApp",
-    "itemWise": "Item-wise sales"
+    "itemWise": "Item-wise sales",
+    "from": "From",
+    "to": "To",
+    "noSales": "No sales on this day",
+    "noSalesRange": "No sales in these dates",
+    "billsCount_one": "{{count}} bill",
+    "billsCount_other": "{{count}} bills",
+    "cancelledCount_one": "{{count}} cancelled",
+    "cancelledCount_other": "{{count}} cancelled"
   },
   "settings": {
     "shop": "Shop details",

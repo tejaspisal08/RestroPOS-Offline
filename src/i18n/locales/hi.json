@@ -156,10 +156,16 @@
     "month": "इस महीने",
     "custom": "तारीख़",
     "sales": "बिक्री",
-    "bills": "बिल",
-    "cancelled": "रद्द",
     "share": "सारांश WhatsApp पर भेजें",
-    "itemWise": "आइटम के हिसाब से बिक्री"
+    "itemWise": "आइटम के हिसाब से बिक्री",
+    "from": "से",
+    "to": "तक",
+    "noSales": "इस दिन कोई बिक्री नहीं",
+    "noSalesRange": "इन तारीख़ों में कोई बिक्री नहीं",
+    "billsCount_one": "{{count}} बिल",
+    "billsCount_other": "{{count}} बिल",
+    "cancelledCount_one": "{{count}} रद्द",
+    "cancelledCount_other": "{{count}} रद्द"
   },
   "settings": {
     "shop": "दुकान की जानकारी",

@@ -188,10 +188,10 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
             <input className="input pl-10" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('billing.search')} aria-label={t('billing.search')} />
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1">
-            {hasFavourites && <button className={activeFilter === 'fav' ? 'chip-on' : 'chip'} onClick={() => setFilter('fav')}><Star size={14} className="-mt-0.5 mr-1 inline" />{t('billing.favourites')}</button>}
-            <button className={activeFilter === 'all' ? 'chip-on' : 'chip'} onClick={() => setFilter('all')}>{t('billing.all')}</button>
+            {hasFavourites && <button className={activeFilter === 'fav' ? 'chip-on' : 'chip'} aria-pressed={activeFilter === 'fav'} onClick={() => setFilter('fav')}><Star size={14} className="-mt-0.5 mr-1 inline" />{t('billing.favourites')}</button>}
+            <button className={activeFilter === 'all' ? 'chip-on' : 'chip'} aria-pressed={activeFilter === 'all'} onClick={() => setFilter('all')}>{t('billing.all')}</button>
             {categories.map((c) => (
-              <button key={c.id} className={activeFilter === c.id ? 'chip-on' : 'chip'} onClick={() => setFilter(c.id)}>{c.name}</button>
+              <button key={c.id} className={activeFilter === c.id ? 'chip-on' : 'chip'} aria-pressed={activeFilter === c.id} onClick={() => setFilter(c.id)}>{c.name}</button>
             ))}
           </div>
         </div>
