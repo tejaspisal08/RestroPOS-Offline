@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ArrowRightLeft, ChefHat, Minus, Percent, Plus, Search, ShoppingBasket, Star, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -18,6 +18,7 @@ import { db } from '../db/db'
 import { moveOrder, nextKotNumber, tableOrder } from '../db/tables'
 import { loadPrinterSettings, printBill, printText } from '../platform'
 import { goBack, useBackLayer } from '../platform/back'
+import { hasMouse } from '../core/pointer'
 import { useTicket, type TicketApi } from '../store/useTicket'
 
 /** /tables/:tableId: the running bill of one table */
@@ -38,6 +39,19 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
   const ticket = useTicket(table)
   const [filter, setFilter] = useState<'fav' | 'all' | string>('fav')
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
+  // Keyboard (Windows counters): "/" jumps to search, unless typing somewhere or a dialog is open
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable]') || document.querySelector('[role=dialog]')) return
+      e.preventDefault()
+      searchRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const [weighing, setWeighing] = useState<{ item: Item; line?: CartLine } | null>(null)
   const [portioning, setPortioning] = useState<Item | null>(null)
   const [paying, setPaying] = useState(false)
@@ -124,7 +138,12 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
             <div className="mt-1 flex items-center gap-2">
               <p className="muted min-w-0 flex-1 text-sm">
                 {l.sellBy === 'weight' ? `${gramsText(l.quantity)} × ${formatRupees(l.unitPrice)}/kg` : t('billing.each', { price: formatRupees(l.unitPrice) })}
-                {table && (l.sent ?? 0) < l.quantity && <span className="ml-1 font-semibold text-amber-700">· {t('tables.notSent')}</span>}
+                {/* Short badge, not a sentence on every line: what the next KOT will send */}
+                {table && (l.sent ?? 0) < l.quantity && (
+                  <span className="ml-1.5 inline-block whitespace-nowrap rounded-full bg-amber-100 px-2 text-xs font-bold text-amber-900">
+                    {l.sellBy === 'weight' ? t('tables.new') : t('tables.newCount', { count: l.quantity - (l.sent ?? 0) })}
+                  </span>
+                )}
               </p>
               {l.sellBy === 'weight' ? (
                 <button className="btn-secondary min-h-12 px-3" onClick={() => {
@@ -153,7 +172,7 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
             <button className="btn-secondary flex-1" disabled={!pendingKitchen || sendingKot} onClick={sendKot}>
               <ChefHat size={18} />{t('tables.kot')}{pendingKitchen ? ` (${pendingKitchen})` : ''}
             </button>
-            <button className="btn-secondary" disabled={!count} onClick={() => setMoving(true)} aria-label={t('tables.move')}><ArrowRightLeft size={18} /></button>
+            <button className="btn-secondary" disabled={!count} onClick={() => setMoving(true)} title={t('tables.move')}><ArrowRightLeft size={18} />{t('tables.moveShort')}</button>
           </div>
         )}
         <div className="flex gap-2 pt-1">
@@ -180,13 +199,24 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
           )}
           <div className="relative">
             <Search className="muted absolute left-3 top-3" size={20} />
-            <input className="input pl-10" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('billing.search')} aria-label={t('billing.search')} />
+            <input ref={searchRef} className="input pl-10" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t('billing.search')}
+              placeholder={hasMouse() ? t('billing.searchKeys') : t('billing.search')}
+              onKeyDown={(e) => {
+                // Enter adds the item when the search found exactly one; then ready for the next
+                if (e.key === 'Enter' && query.trim() && visible.length === 1) {
+                  tap(visible[0]!)
+                  setQuery('')
+                } else if (e.key === 'Escape' && query) {
+                  e.stopPropagation()
+                  setQuery('')
+                }
+              }} />
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-1">
-            {hasFavourites && <button className={activeFilter === 'fav' ? 'chip-on' : 'chip'} onClick={() => setFilter('fav')}><Star size={14} className="-mt-0.5 mr-1 inline" />{t('billing.favourites')}</button>}
-            <button className={activeFilter === 'all' ? 'chip-on' : 'chip'} onClick={() => setFilter('all')}>{t('billing.all')}</button>
+          <div className="chip-row flex gap-2 overflow-x-auto pb-1 pr-6">
+            {hasFavourites && <button className={activeFilter === 'fav' ? 'chip-on' : 'chip'} aria-pressed={activeFilter === 'fav'} onClick={() => setFilter('fav')}><Star size={14} className="-mt-0.5 mr-1 inline" />{t('billing.favourites')}</button>}
+            <button className={activeFilter === 'all' ? 'chip-on' : 'chip'} aria-pressed={activeFilter === 'all'} onClick={() => setFilter('all')}>{t('billing.all')}</button>
             {categories.map((c) => (
-              <button key={c.id} className={activeFilter === c.id ? 'chip-on' : 'chip'} onClick={() => setFilter(c.id)}>{c.name}</button>
+              <button key={c.id} className={activeFilter === c.id ? 'chip-on' : 'chip'} aria-pressed={activeFilter === c.id} onClick={() => setFilter(c.id)}>{c.name}</button>
             ))}
           </div>
         </div>
@@ -199,11 +229,18 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
           ))}
           {visible.length === 0 && <p className="muted col-span-full mt-8 text-center">{t('billing.noItems')}</p>}
         </div>
-        {/* Phones: bill summary bar */}
-        <button className="m-3 mt-0 flex items-center justify-between rounded-xl bg-brand px-4 py-3.5 text-white lg:hidden" onClick={() => setShowCart(true)} disabled={!count}>
-          <span className="flex items-center gap-2 font-semibold"><ShoppingBasket size={20} />{t('billing.itemsCount', { count })}</span>
-          <span className="text-lg font-bold">{formatRupees(totals.total)}</span>
-        </button>
+        {/* Phones: bill summary bar; at a table, KOT next to it (add items, send, done) */}
+        <div className="m-3 mt-0 flex gap-2 lg:hidden">
+          {table && (
+            <button className="btn-secondary shrink-0 px-4" disabled={!pendingKitchen || sendingKot} onClick={sendKot}>
+              <ChefHat size={18} />{t('tables.kot')}{pendingKitchen ? ` ${pendingKitchen}` : ''}
+            </button>
+          )}
+          <button className="flex min-w-0 flex-1 items-center justify-between rounded-xl bg-brand px-4 py-3.5 text-white" onClick={() => setShowCart(true)} disabled={!count}>
+            <span className="flex items-center gap-2 font-semibold"><ShoppingBasket size={20} />{t('billing.itemsCount', { count })}</span>
+            <span className="text-lg font-bold">{formatRupees(totals.total)}</span>
+          </button>
+        </div>
       </section>
 
       <aside className="hidden w-[380px] shrink-0 border-l bg-[#fffaf6] lg:block" style={{ borderColor: 'var(--border)' }}>{cartPanel}</aside>

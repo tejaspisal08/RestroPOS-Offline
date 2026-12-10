@@ -82,7 +82,8 @@
     "more": "{{name}} एक और",
     "remove": "{{name}} हटाएँ",
     "removed": "{{name}} हटाया गया",
-    "cleared": "बिल खाली किया गया"
+    "cleared": "बिल खाली किया गया",
+    "searchKeys": "आइटम खोजें (/ दबाएँ)"
   },
   "pay": {
     "title": "लें",
@@ -138,7 +139,22 @@
     "favourite": "पसंदीदा में दिखाएँ",
     "active": "बिक्री के लिए उपलब्ध",
     "needName": "आइटम का नाम डालें",
-    "needPrice": "शून्य से ज़्यादा दाम डालें"
+    "needPrice": "शून्य से ज़्यादा दाम डालें",
+    "rename": "नाम बदलें",
+    "renameCategory": "श्रेणी का नाम बदलें",
+    "deleteCategory": "श्रेणी हटाएँ",
+    "needCategoryName": "श्रेणी का नाम लिखें",
+    "notForSale": "बिक्री बंद",
+    "size": "साइज़",
+    "half": "हाफ़",
+    "full": "फ़ुल",
+    "removeSize": "{{size}} हटाएँ",
+    "reorder": "क्रम बदलें",
+    "reorderDone": "हो गया",
+    "reorderHint": "श्रेणियाँ और आइटम ऊपर या नीचे करें। बिलिंग में वे इसी क्रम में दिखेंगे।",
+    "moveUp": "{{name}} ऊपर करें",
+    "moveDown": "{{name}} नीचे करें",
+    "noMatch": "कोई आइटम नहीं मिला"
   },
   "reports": {
     "title": "बिक्री रिपोर्ट",
@@ -147,10 +163,25 @@
     "month": "इस महीने",
     "custom": "तारीख़",
     "sales": "बिक्री",
-    "bills": "बिल",
-    "cancelled": "रद्द",
     "share": "सारांश WhatsApp पर भेजें",
-    "itemWise": "आइटम के हिसाब से बिक्री"
+    "itemWise": "आइटम के हिसाब से बिक्री",
+    "from": "से",
+    "to": "तक",
+    "noSales": "इस दिन कोई बिक्री नहीं",
+    "noSalesRange": "इन तारीख़ों में कोई बिक्री नहीं",
+    "billsCount_one": "{{count}} बिल",
+    "billsCount_other": "{{count}} बिल",
+    "cancelledCount_one": "{{count}} रद्द",
+    "cancelledCount_other": "{{count}} रद्द",
+    "perDay": "हर दिन की बिक्री",
+    "perMonth": "हर महीने की बिक्री",
+    "showTable": "टेबल के रूप में दिखाएँ",
+    "colDay": "दिन",
+    "colMonth": "महीना",
+    "colBills": "बिल",
+    "topItems": "सबसे ज़्यादा बिके",
+    "inDrawer": "गल्ले में",
+    "notPaidYet": "अभी बाकी"
   },
   "settings": {
     "shop": "दुकान की जानकारी",
@@ -162,7 +193,10 @@
     "footer": "बिल के नीचे संदेश",
     "footerHint": "धन्यवाद! फिर पधारें।",
     "paper": "प्रिंटर पेपर की चौड़ाई",
-    "language": "भाषा"
+    "language": "भाषा",
+    "unsaved": "बदलाव सेव नहीं हुए",
+    "discard": "रद्द करें",
+    "needName": "दुकान का नाम लिखें"
   },
   "backup": {
     "title": "बैकअप",
@@ -193,7 +227,8 @@
     "beforeRestoreCopy": "{{date}} {{time}}: बैकअप वापस लाने से पहले",
     "restoreCopy": "यह कॉपी वापस लाएँ",
     "oldFolder": "इस ऐप के पुराने वर्ज़न Documents/RestroPOS Backups फ़ोल्डर में कॉपी रखते थे, जहाँ इस फ़ोन के दूसरे ऐप आपके बिल और ग्राहकों के फ़ोन नंबर पढ़ सकते हैं। अगर यह फ़ोल्डर इस फ़ोन पर है, तो उसे Files ऐप से डिलीट करें। अब यह ऐप अपनी कॉपियाँ ऐसी जगह रखता है जहाँ सिर्फ़ यही उन्हें पढ़ सकता है।",
-    "oldFolderDone": "हो गया, या ऐसा कोई फ़ोल्डर नहीं है"
+    "oldFolderDone": "हो गया, या ऐसा कोई फ़ोल्डर नहीं है",
+    "noneYet": "अभी तक कोई बैकअप सेव नहीं हुआ।"
   },
   "printer": {
     "title": "प्रिंटर",
@@ -231,7 +266,6 @@
   "tables": {
     "title": "टेबल",
     "busyCount": "{{total}} में से {{busy}} भरे",
-    "parcel": "काउंटर / पार्सल",
     "free": "खाली",
     "minutes_one": "{{count}} मिनट",
     "minutes_other": "{{count}} मिनट",
@@ -240,7 +274,6 @@
     "back": "टेबल पर वापस",
     "since": "{{time}} से खुला",
     "kot": "KOT",
-    "notSent": "किचन को नहीं भेजा",
     "nothingNew": "किचन के लिए कुछ नया नहीं",
     "kotSent": "KOT {{number}} किचन को भेजा",
     "move": "दूसरी टेबल पर ले जाएँ",
@@ -252,9 +285,16 @@
     "serveHint": "हर टेबल का चालू बिल रखें, किचन टिकट (KOT) छापें, ग्राहक जाते समय बिल चुकाएँ।",
     "howMany": "कितनी टेबल?",
     "name": "टेबल का नाम",
-    "addOne": "एक टेबल जोड़ें",
-    "addFive": "5 टेबल जोड़ें",
-    "cannotTurnOff": "पहले चालू टेबल बिल चुकाएँ"
+    "addOne": "1 टेबल",
+    "addFive": "5 टेबल",
+    "cannotTurnOff": "पहले चालू टेबल बिल चुकाएँ",
+    "newCount_one": "{{count}} नया",
+    "newCount_other": "{{count}} नए",
+    "new": "नया",
+    "moveShort": "टेबल बदलें",
+    "defaultName": "टेबल {{n}}",
+    "delete": "{{table}} हटाएँ",
+    "deleted": "{{table}} हटाया गया"
   },
   "app": {
     "pressAgainToExit": "बाहर निकलने के लिए फिर से बैक दबाएँ"

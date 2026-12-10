@@ -82,7 +82,8 @@
     "more": "{{name}} आणखी एक",
     "remove": "{{name}} काढा",
     "removed": "{{name}} काढले",
-    "cleared": "बिल रिकामे केले"
+    "cleared": "बिल रिकामे केले",
+    "searchKeys": "वस्तू शोधा (/ दाबा)"
   },
   "pay": {
     "title": "घ्या",
@@ -138,7 +139,22 @@
     "favourite": "आवडत्यांमध्ये दाखवा",
     "active": "विक्रीसाठी उपलब्ध",
     "needName": "वस्तूचे नाव टाका",
-    "needPrice": "शून्यापेक्षा जास्त किंमत टाका"
+    "needPrice": "शून्यापेक्षा जास्त किंमत टाका",
+    "rename": "नाव बदला",
+    "renameCategory": "प्रकाराचे नाव बदला",
+    "deleteCategory": "प्रकार काढा",
+    "needCategoryName": "प्रकाराचे नाव लिहा",
+    "notForSale": "विक्री बंद",
+    "size": "आकार",
+    "half": "हाफ",
+    "full": "फुल",
+    "removeSize": "{{size}} काढा",
+    "reorder": "क्रम बदला",
+    "reorderDone": "झाले",
+    "reorderHint": "प्रकार आणि पदार्थ वर किंवा खाली हलवा. बिलिंगमध्ये ते याच क्रमाने दिसतील.",
+    "moveUp": "{{name}} वर हलवा",
+    "moveDown": "{{name}} खाली हलवा",
+    "noMatch": "एकही पदार्थ सापडला नाही"
   },
   "reports": {
     "title": "विक्री अहवाल",
@@ -147,10 +163,25 @@
     "month": "हा महिना",
     "custom": "तारखा",
     "sales": "विक्री",
-    "bills": "बिले",
-    "cancelled": "रद्द",
     "share": "सारांश WhatsApp वर पाठवा",
-    "itemWise": "वस्तूनिहाय विक्री"
+    "itemWise": "वस्तूनिहाय विक्री",
+    "from": "पासून",
+    "to": "पर्यंत",
+    "noSales": "या दिवशी विक्री नाही",
+    "noSalesRange": "या तारखांमध्ये विक्री नाही",
+    "billsCount_one": "{{count}} बिल",
+    "billsCount_other": "{{count}} बिले",
+    "cancelledCount_one": "{{count}} रद्द",
+    "cancelledCount_other": "{{count}} रद्द",
+    "perDay": "दररोजची विक्री",
+    "perMonth": "दरमहा विक्री",
+    "showTable": "तक्त्याच्या स्वरूपात दाखवा",
+    "colDay": "दिवस",
+    "colMonth": "महिना",
+    "colBills": "बिले",
+    "topItems": "सर्वाधिक विकले",
+    "inDrawer": "गल्ल्यात",
+    "notPaidYet": "अजून बाकी"
   },
   "settings": {
     "shop": "दुकानाची माहिती",
@@ -162,7 +193,10 @@
     "footer": "बिलाच्या खाली संदेश",
     "footerHint": "धन्यवाद! पुन्हा भेट द्या.",
     "paper": "प्रिंटर पेपरची रुंदी",
-    "language": "भाषा"
+    "language": "भाषा",
+    "unsaved": "बदल सेव्ह झाले नाहीत",
+    "discard": "रद्द करा",
+    "needName": "दुकानाचे नाव लिहा"
   },
   "backup": {
     "title": "बॅकअप",
@@ -193,7 +227,8 @@
     "beforeRestoreCopy": "{{date}} {{time}}: बॅकअप परत आणण्यापूर्वी",
     "restoreCopy": "ही प्रत परत आणा",
     "oldFolder": "या ॲपच्या जुन्या आवृत्त्या Documents/RestroPOS Backups फोल्डरमध्ये प्रती ठेवत होत्या, जिथे या फोनवरील इतर ॲप्स तुमची बिले आणि ग्राहकांचे फोन नंबर वाचू शकतात. हे फोल्डर या फोनवर असल्यास, ते Files ॲपमधून डिलीट करा. आता हे ॲप आपल्या प्रती अशा ठिकाणी ठेवते जिथे फक्त तेच त्या वाचू शकते.",
-    "oldFolderDone": "झाले, किंवा असे फोल्डर नाही"
+    "oldFolderDone": "झाले, किंवा असे फोल्डर नाही",
+    "noneYet": "अजून बॅकअप सेव्ह केलेला नाही."
   },
   "printer": {
     "title": "प्रिंटर",
@@ -231,7 +266,6 @@
   "tables": {
     "title": "टेबल",
     "busyCount": "{{total}} पैकी {{busy}} भरलेली",
-    "parcel": "काउंटर / पार्सल",
     "free": "रिकामे",
     "minutes_one": "{{count}} मिनिट",
     "minutes_other": "{{count}} मिनिटे",
@@ -240,7 +274,6 @@
     "back": "टेबलवर परत",
     "since": "{{time}} पासून चालू",
     "kot": "KOT",
-    "notSent": "किचनला पाठवले नाही",
     "nothingNew": "किचनसाठी काही नवीन नाही",
     "kotSent": "KOT {{number}} किचनला पाठवले",
     "move": "दुसऱ्या टेबलवर हलवा",
@@ -252,9 +285,16 @@
     "serveHint": "प्रत्येक टेबलचे चालू बिल ठेवा, किचन तिकीट (KOT) छापा, ग्राहक जाताना बिल घ्या.",
     "howMany": "किती टेबल?",
     "name": "टेबलचे नाव",
-    "addOne": "एक टेबल जोडा",
-    "addFive": "5 टेबल जोडा",
-    "cannotTurnOff": "आधी चालू टेबल बिले पूर्ण करा"
+    "addOne": "1 टेबल",
+    "addFive": "5 टेबल",
+    "cannotTurnOff": "आधी चालू टेबल बिले पूर्ण करा",
+    "newCount_one": "{{count}} नवीन",
+    "newCount_other": "{{count}} नवीन",
+    "new": "नवीन",
+    "moveShort": "टेबल बदला",
+    "defaultName": "टेबल {{n}}",
+    "delete": "{{table}} काढा",
+    "deleted": "{{table}} काढले"
   },
   "app": {
     "pressAgainToExit": "बाहेर पडण्यासाठी पुन्हा बॅक दाबा"

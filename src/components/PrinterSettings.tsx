@@ -62,7 +62,7 @@ export default function PrinterSettings({ shop }: { shop: Shop }) {
   const ready = p.kind === 'dialog' || (p.kind === 'windows' && !!p.deviceName) || (p.kind === 'bluetooth' && !!p.address) || (p.kind === 'network' && !!p.host && isPrinterPort(p.port))
 
   return (
-    <section className="card space-y-3 p-4">
+    <section id="printer" className="card space-y-3 p-4">
       <h2 className="text-lg font-bold">{t('printer.title')}</h2>
       <div className="grid grid-cols-3 gap-2">
         {availablePrinterKinds().map((k) => {
@@ -106,10 +106,10 @@ export default function PrinterSettings({ shop }: { shop: Shop }) {
       )}
 
       {p.kind !== 'dialog' && p.kind !== 'windows' && (
-        <label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#E85D26]" checked={s.cut} onChange={(e) => update({ ...s, cut: e.target.checked })} />{t('printer.cut')}</label>
+        <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="h-6 w-6 shrink-0 accent-[#E85D26]" checked={s.cut} onChange={(e) => update({ ...s, cut: e.target.checked })} />{t('printer.cut')}</label>
       )}
       {platform() !== 'web' && (
-        <label className="flex items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#E85D26]" checked={s.autoPrint} onChange={(e) => update({ ...s, autoPrint: e.target.checked })} />{t('printer.autoPrint')}</label>
+        <label className="flex min-h-12 items-center gap-3"><input type="checkbox" className="h-6 w-6 shrink-0 accent-[#E85D26]" checked={s.autoPrint} onChange={(e) => update({ ...s, autoPrint: e.target.checked })} />{t('printer.autoPrint')}</label>
       )}
       <button className="btn-secondary w-full" disabled={busy || !ready} onClick={test}><Printer size={18} />{t('printer.test')}</button>
     </section>

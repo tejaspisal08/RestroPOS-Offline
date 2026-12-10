@@ -5,6 +5,7 @@ import { billsBetween, cancelBill, saveBill } from './bills'
 import { db, eraseShop, setMeta, useDatabase } from './db'
 import { summarise } from './report'
 import { createShop, starterMenu } from './seed'
+import { toPrinterText } from '../core/escpos'
 
 const shopInput: Omit<Shop, 'id' | 'createdAt'> = {
   name: 'Sharma Sweets', type: 'sweets', gstMode: 'none', pricesIncludeTax: true, roundOff: true,
@@ -22,11 +23,28 @@ beforeEach(async () => {
 describe('setup', () => {
   it('creates the shop and a starter menu for its type', async () => {
     expect((await db.shop.get('shop'))?.name).toBe('Sharma Sweets')
-    expect((await db.items.toArray()).some((i) => i.name === 'Kaju katli' && i.sellBy === 'weight')).toBe(true)
+    // The test shop is set up in Hindi, so its starter menu is in Hindi
+    expect((await db.items.toArray()).some((i) => i.name === 'काजू कतली' && i.sellBy === 'weight')).toBe(true)
   })
   it('dhaba menus have half/full portions', () => {
     const dal = starterMenu('dhaba').items.find((i) => i.name === 'Dal tadka')
     expect(dal?.portions?.map((p) => [p.label, p.price])).toEqual([['Half', 9000], ['Full', 16000]])
+  })
+  it('names the starter menu in the shop language, every item and category', () => {
+    const dal = starterMenu('dhaba', 'hi').items.find((i) => i.price === 0 && i.portions?.[0]?.price === 9000)
+    expect(dal?.name).toBe('दाल तड़का')
+    expect(dal?.portions?.map((p) => p.label)).toEqual(['हाफ़', 'फ़ुल'])
+    expect(starterMenu('sweets', 'mr').categories.map((c) => c.name)).toContain('फरसाण')
+    const devanagari = /[\u0900-\u097f]/
+    for (const type of ['bakery', 'sweets', 'dhaba', 'restaurant', 'cafe'] as const) {
+      for (const language of ['hi', 'mr'] as const) {
+        const menu = starterMenu(type, language)
+        expect([...menu.categories.map((c) => c.name), ...menu.items.map((i) => i.name)].filter((n) => !devanagari.test(n))).toEqual([])
+      }
+    }
+  })
+  it('prints a Hindi starter item readably on a thermal printer', () => {
+    expect(toPrinterText(starterMenu('dhaba', 'hi').items[0]!.name)).toBe('Daal Tadkaa')
   })
 })
 

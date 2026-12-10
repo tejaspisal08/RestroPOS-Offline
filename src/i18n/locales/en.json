@@ -82,7 +82,8 @@
     "more": "One more {{name}}",
     "remove": "Remove {{name}}",
     "removed": "{{name}} removed",
-    "cleared": "Bill cleared"
+    "cleared": "Bill cleared",
+    "searchKeys": "Search items (press /)"
   },
   "pay": {
     "title": "Collect",
@@ -138,7 +139,22 @@
     "favourite": "Show in favourites",
     "active": "Available for sale",
     "needName": "Enter the item name",
-    "needPrice": "Enter a price above zero"
+    "needPrice": "Enter a price above zero",
+    "rename": "Rename",
+    "renameCategory": "Rename category",
+    "deleteCategory": "Delete category",
+    "needCategoryName": "Enter the category name",
+    "notForSale": "Not for sale",
+    "size": "Size",
+    "half": "Half",
+    "full": "Full",
+    "removeSize": "Remove {{size}}",
+    "reorder": "Change order",
+    "reorderDone": "Done",
+    "reorderHint": "Move categories and items up or down. Billing shows them in this order.",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "noMatch": "No items match"
   },
   "reports": {
     "title": "Sales report",
@@ -147,10 +163,25 @@
     "month": "This month",
     "custom": "Dates",
     "sales": "Sales",
-    "bills": "bills",
-    "cancelled": "cancelled",
     "share": "Send summary on WhatsApp",
-    "itemWise": "Item-wise sales"
+    "itemWise": "Item-wise sales",
+    "from": "From",
+    "to": "To",
+    "noSales": "No sales on this day",
+    "noSalesRange": "No sales in these dates",
+    "billsCount_one": "{{count}} bill",
+    "billsCount_other": "{{count}} bills",
+    "cancelledCount_one": "{{count}} cancelled",
+    "cancelledCount_other": "{{count}} cancelled",
+    "perDay": "Sales per day",
+    "perMonth": "Sales per month",
+    "showTable": "Show as table",
+    "colDay": "Day",
+    "colMonth": "Month",
+    "colBills": "Bills",
+    "topItems": "Top items",
+    "inDrawer": "in the cash drawer",
+    "notPaidYet": "not paid yet"
   },
   "settings": {
     "shop": "Shop details",
@@ -162,7 +193,10 @@
     "footer": "Message at the bottom of bills",
     "footerHint": "Thank you! Visit again.",
     "paper": "Printer paper width",
-    "language": "Language"
+    "language": "Language",
+    "unsaved": "Unsaved changes",
+    "discard": "Discard",
+    "needName": "Enter the shop name"
   },
   "backup": {
     "title": "Backup",
@@ -193,7 +227,8 @@
     "beforeRestoreCopy": "{{date}} {{time}}: before a restore",
     "restoreCopy": "Restore this copy",
     "oldFolder": "Older versions of this app kept copies in the folder Documents/RestroPOS Backups, where other apps on this phone can read your bills and customers' phone numbers. If that folder is on this phone, delete it with the Files app. This app now keeps its copies where only it can read them.",
-    "oldFolderDone": "Done, or there is no such folder"
+    "oldFolderDone": "Done, or there is no such folder",
+    "noneYet": "No backup saved yet."
   },
   "printer": {
     "title": "Printer",
@@ -231,7 +266,6 @@
   "tables": {
     "title": "Tables",
     "busyCount": "{{busy}} of {{total}} busy",
-    "parcel": "Counter / parcel",
     "free": "Free",
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
@@ -240,7 +274,6 @@
     "back": "Back to tables",
     "since": "Open since {{time}}",
     "kot": "KOT",
-    "notSent": "not sent to kitchen",
     "nothingNew": "Nothing new for the kitchen",
     "kotSent": "KOT {{number}} sent to the kitchen",
     "move": "Move to another table",
@@ -252,9 +285,16 @@
     "serveHint": "Keep a running bill per table, print kitchen tickets (KOT), settle when the guests leave.",
     "howMany": "How many tables?",
     "name": "Table name",
-    "addOne": "Add a table",
-    "addFive": "Add 5 tables",
-    "cannotTurnOff": "Settle the running table bills first"
+    "addOne": "1 table",
+    "addFive": "5 tables",
+    "cannotTurnOff": "Settle the running table bills first",
+    "newCount_one": "{{count}} new",
+    "newCount_other": "{{count}} new",
+    "new": "new",
+    "moveShort": "Move",
+    "defaultName": "Table {{n}}",
+    "delete": "Delete {{table}}",
+    "deleted": "{{table}} deleted"
   },
   "app": {
     "pressAgainToExit": "Press back again to exit"

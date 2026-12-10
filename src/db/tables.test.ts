@@ -30,6 +30,11 @@ describe('tables', () => {
     expect((await db.diningTables.toArray()).map((t) => t.name)).toContain('Table 12')
   })
 
+  it('names new tables in the shop language', async () => {
+    await addTables(2, (n) => `टेबल ${n}`)
+    expect((await db.diningTables.toArray()).map((t) => t.name)).toEqual(expect.arrayContaining(['टेबल 1', 'टेबल 2']))
+  })
+
   it('keeps a running bill per table and frees the table when paid', async () => {
     await tableOrder.add(t1, roti)
     await tableOrder.add(t1, roti)

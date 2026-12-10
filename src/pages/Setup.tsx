@@ -43,7 +43,7 @@ export default function Setup() {
         upiId: upiId.trim() || undefined, pricesIncludeTax: true, roundOff: true, paperWidth: 58,
         language: i18n.language as 'en' | 'hi' | 'mr',
         tablesEnabled: tables,
-      }, starter, Math.min(100, Math.max(1, Number(tableCount) || 10)))
+      }, starter, Math.min(100, Math.max(1, Number(tableCount) || 10)), (n) => t('tables.defaultName', { n }))
       toast.success(t('setup.done'))
     } catch (err) {
       toast.error((err as Error).message)

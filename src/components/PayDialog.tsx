@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { Discount } from '../core/billing'
 import { formatRupees, parseRupees, type Paise } from '../core/money'
 import type { Bill, CartLine, DiningTable, Payment, PaymentMode, Shop } from '../core/types'
+import { hasMouse } from '../core/pointer'
 import { upiPaymentUri } from '../core/upi'
 import { saveBill } from '../db/bills'
 import Modal from './Modal'
@@ -72,14 +73,16 @@ export default function PayDialog({ shop, cart, discount, total, table, onPaid, 
       title={`${table ? `${table.name} · ` : ''}${t('pay.title')} ${formatRupees(total)}`}
       onClose={onClose}
       footer={
-        <button className="btn-primary w-full py-4 text-lg" disabled={!canPay} onClick={pay}>
+        <button type="submit" form="pay-form" className="btn-primary w-full py-4 text-lg" disabled={!canPay}>
           {mode === 'upi' ? t('pay.upiReceived') : t('pay.confirm')}
         </button>
       }
     >
+      {/* A form: Enter in any of these boxes (cash given, split amounts, customer) confirms */}
+      <form id="pay-form" onSubmit={(e) => { e.preventDefault(); if (canPay) void pay() }}>
       <div className="mb-4 grid grid-cols-5 gap-1.5">
         {MODES.map((m) => (
-          <button key={m} onClick={() => setMode(m)} className={`${mode === m ? 'btn-primary' : 'btn-secondary'} px-1 py-3 text-sm`}>{t(`pay.${m}`)}</button>
+          <button key={m} type="button" onClick={() => setMode(m)} className={`${mode === m ? 'btn-primary' : 'btn-secondary'} px-1 py-3 text-sm`}>{t(`pay.${m}`)}</button>
         ))}
       </div>
 
@@ -88,10 +91,10 @@ export default function PayDialog({ shop, cart, discount, total, table, onPaid, 
           <span className="label">{t('pay.cashGiven')}</span>
           <div className="mb-2 flex flex-wrap gap-2">
             {quickCash(total).map((c) => (
-              <button key={c} className="btn-secondary" onClick={() => setTendered(String(c / 100))}>{formatRupees(c, { decimals: false })}</button>
+              <button key={c} type="button" className="btn-secondary" onClick={() => setTendered(String(c / 100))}>{formatRupees(c, { decimals: false })}</button>
             ))}
           </div>
-          <input className="input text-xl" inputMode="decimal" value={tendered} onChange={(e) => setTendered(e.target.value)} placeholder={t('pay.optional')} />
+          <input className="input text-xl" inputMode="decimal" autoFocus={hasMouse()} value={tendered} onChange={(e) => setTendered(e.target.value)} placeholder={t('pay.optional')} />
           {tendered && (
             <p className={`mt-2 text-xl font-bold ${change < 0 ? 'text-red-600' : 'text-green-700'}`}>
               {change < 0 ? t('pay.short', { amount: formatRupees(-change) }) : t('pay.change', { amount: formatRupees(change) })}
@@ -122,7 +125,7 @@ export default function PayDialog({ shop, cart, discount, total, table, onPaid, 
             <div key={m} className="flex items-center gap-2">
               <span className="w-16 font-semibold">{t(`pay.${m}`)}</span>
               <input className="input" inputMode="decimal" value={split[m]} onChange={(e) => setSplit({ ...split, [m]: e.target.value })} />
-              <button className="btn-secondary px-2 text-sm" onClick={() => setSplit({ ...split, [m]: String(((parseRupees(split[m]) ?? 0) + Math.max(0, splitLeft)) / 100) })}>{t('pay.rest')}</button>
+              <button type="button" className="btn-secondary px-2 text-sm" onClick={() => setSplit({ ...split, [m]: String(((parseRupees(split[m]) ?? 0) + Math.max(0, splitLeft)) / 100) })}>{t('pay.rest')}</button>
             </div>
           ))}
           <p className={`font-semibold ${splitLeft === 0 ? 'text-green-700' : 'text-red-600'}`}>
@@ -146,10 +149,11 @@ export default function PayDialog({ shop, cart, discount, total, table, onPaid, 
           {mode === 'credit' && <p className="muted mt-1 text-sm">{t('pay.creditHint')}</p>}
         </>
       ) : (
-        <button className="btn-secondary mt-4 w-full" onClick={() => setAskCustomer(true)}>
+        <button type="button" className="btn-secondary mt-4 w-full" onClick={() => setAskCustomer(true)}>
           <UserPlus size={18} />{t('pay.addCustomer')}
         </button>
       )}
+      </form>
     </Modal>
   )
 }
