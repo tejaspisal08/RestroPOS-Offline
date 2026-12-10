@@ -113,14 +113,24 @@
   },
   "bills": {
     "search": "बिल क्रमांक, नाव किंवा फोन शोधा",
-    "none": "अजून बिले नाहीत",
     "cancel": "हे बिल रद्द करा",
     "reason": "रद्द करण्याचे कारण",
     "cancelHint": "रद्द बिलाचा क्रमांक कायम राहतो आणि ते नोंदीत राहते.",
     "confirmCancel": "बिल रद्द करा",
     "cancelled": "बिल रद्द झाले",
     "cancelledTag": "रद्द",
-    "cancelledReason": "रद्द: {{reason}}"
+    "cancelledReason": "रद्द: {{reason}}",
+    "prevDay": "मागचा दिवस",
+    "nextDay": "पुढचा दिवस",
+    "today": "आज",
+    "day": "दिवस",
+    "allDays": "सर्व दिवस",
+    "found_one": "{{count}} बिल सापडले",
+    "found_other": "{{count}} बिले सापडली",
+    "capped": "सर्वात नवीन {{count}} दाखवत आहे",
+    "noneDay": "या दिवशी एकही बिल नाही",
+    "noMatch": "एकही बिल सापडले नाही",
+    "keep": "बिल ठेवा"
   },
   "items": {
     "add": "वस्तू जोडा",

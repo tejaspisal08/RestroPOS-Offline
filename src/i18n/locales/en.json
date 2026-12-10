@@ -113,14 +113,24 @@
   },
   "bills": {
     "search": "Search bill no., name or phone",
-    "none": "No bills yet",
     "cancel": "Cancel this bill",
     "reason": "Reason for cancelling",
     "cancelHint": "Cancelled bills keep their number and stay in the records.",
     "confirmCancel": "Cancel bill",
     "cancelled": "Bill cancelled",
     "cancelledTag": "Cancelled",
-    "cancelledReason": "Cancelled: {{reason}}"
+    "cancelledReason": "Cancelled: {{reason}}",
+    "prevDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "day": "Day",
+    "allDays": "All days",
+    "found_one": "{{count}} bill found",
+    "found_other": "{{count}} bills found",
+    "capped": "showing the newest {{count}}",
+    "noneDay": "No bills on this day",
+    "noMatch": "No bills match",
+    "keep": "Keep bill"
   },
   "items": {
     "add": "Add item",
