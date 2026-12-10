@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, FolderOpen, Upload } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Download, FolderOpen, History, Upload } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import type { GstMode, Shop } from '../core/types'
@@ -8,9 +8,11 @@ import { isValidUpiId } from '../core/upi'
 import PrinterSettings from '../components/PrinterSettings'
 import TablesSettings from '../components/TablesSettings'
 import { readBackup, restoreBackup, type Backup } from '../db/backup'
+import { BackupError } from '../db/backupError'
 import { db, eraseShop, getMeta } from '../db/db'
 import { LANGUAGES, setLanguage } from '../i18n'
-import { platform, saveBackupForOwner } from '../platform'
+import { deviceBackups, dismissOldBackupsNotice, oldBackupsNotice, onBackupsChanged, platform, readDeviceBackup, saveBackupForOwner, saveCopyBeforeRestore } from '../platform'
+import { describeBackupFile } from '../platform/backupFiles'
 
 export default function Settings({ shop }: { shop: Shop }) {
   const { t, i18n } = useTranslation()
@@ -20,6 +22,38 @@ export default function Settings({ shop }: { shop: Shop }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const lastBackup = useLiveQuery(() => getMeta('lastBackupAt'))
   const autoBackup = useLiveQuery(() => getMeta('lastAutoBackupPath'))
+  // Android: copies kept on this phone (daily and before-restore), which no file picker can open
+  const [copies, setCopies] = useState<string[]>([])
+  const [chosenCopy, setChosenCopy] = useState('')
+  const [showOldBackups, setShowOldBackups] = useState(oldBackupsNotice)
+  const [copiesVersion, setCopiesVersion] = useState(0) // bumped whenever a copy is written or moved
+  // Copies are also written and moved outside Settings: at startup and by the daily copy
+  useEffect(
+    () =>
+      onBackupsChanged(() => {
+        setCopiesVersion((v) => v + 1)
+        setShowOldBackups(oldBackupsNotice())
+      }),
+    [],
+  )
+  useEffect(() => {
+    let live = true
+    void deviceBackups().then((names) => {
+      if (!live) return
+      setCopies(names)
+      setChosenCopy(names[0] ?? '')
+    })
+    return () => {
+      live = false
+    }
+  }, [copiesVersion])
+  const copyLabel = (name: string) => {
+    const d = describeBackupFile(name)
+    if (!d) return name
+    return d.beforeRestoreAt ? t('backup.beforeRestoreCopy', { date: d.day, time: d.beforeRestoreAt }) : t('backup.dailyCopy', { date: d.day })
+  }
+  /** Backup problems in the owner's language; anything else as it came */
+  const errorText = (err: unknown) => (err instanceof BackupError ? t(`backupError.${err.key}`, err.params) : (err as Error).message)
   const set = <K extends keyof Shop>(k: K, v: Shop[K]) => setForm({ ...form, [k]: v })
 
   const save = async () => {
@@ -35,7 +69,7 @@ export default function Settings({ shop }: { shop: Shop }) {
       await saveBackupForOwner()
       if (platform() !== 'android') toast.success(t('backup.saved'))
     } catch (err) {
-      toast.error((err as Error).message)
+      toast.error(errorText(err))
     }
   }
 
@@ -44,17 +78,40 @@ export default function Settings({ shop }: { shop: Shop }) {
     try {
       setPending(await readBackup(await file.text()))
     } catch (err) {
-      toast.error((err as Error).message)
+      toast.error(errorText(err))
     } finally {
       if (fileRef.current) fileRef.current.value = ''
     }
   }
 
+  const pickCopy = async () => {
+    if (!chosenCopy) return
+    try {
+      setPending(await readBackup(await readDeviceBackup(chosenCopy)))
+    } catch (err) {
+      toast.error(errorText(err))
+    }
+  }
+
   const restore = async () => {
     if (!pending) return
-    await restoreBackup(pending)
+    // Keep what is on the device now, so a wrong backup can be undone
+    let copy: string | null
+    try {
+      copy = await saveCopyBeforeRestore()
+    } catch (err) {
+      toast.error(t('backup.safetyFailed', { error: errorText(err) }))
+      return
+    }
+    try {
+      await restoreBackup(pending)
+    } catch (err) {
+      toast.error((err as Error).message)
+      return
+    }
     setPending(null)
     toast.success(t('backup.restored'))
+    if (copy) toast(platform() === 'android' ? t('backup.safetyCopyPhone') : t('backup.safetyCopy', { path: copy }), { duration: 6000 })
   }
 
   const startOver = async () => {
@@ -122,10 +179,32 @@ export default function Settings({ shop }: { shop: Shop }) {
         {platform() === 'windows' && (
           <button className="btn-secondary w-full" onClick={() => void window.restroDesktop!.openBackupFolder()}><FolderOpen size={18} />{t('backup.openFolder')}</button>
         )}
+        {showOldBackups && (
+          <div className="rounded-lg bg-amber-50 p-3 text-sm">
+            <p className="mb-2">{t('backup.oldFolder')}</p>
+            <button className="btn-secondary w-full" onClick={() => { dismissOldBackupsNotice(); setShowOldBackups(false) }}>{t('backup.oldFolderDone')}</button>
+          </div>
+        )}
+        {copies.length > 0 && (
+          <div className="space-y-2">
+            <label className="label" htmlFor="device-copy">{t('backup.onDevice')}</label>
+            <select id="device-copy" className="input" value={chosenCopy} onChange={(e) => setChosenCopy(e.target.value)}>
+              {copies.map((name) => <option key={name} value={name}>{copyLabel(name)}</option>)}
+            </select>
+            <button className="btn-secondary w-full" onClick={pickCopy}><History size={18} />{t('backup.restoreCopy')}</button>
+          </div>
+        )}
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         {pending && (
           <div className="rounded-lg bg-amber-50 p-3 text-sm">
             <p className="mb-2">{t('backup.confirm', { shop: pending.shop.name, bills: pending.bills.length, date: new Date(pending.exportedAt).toLocaleString('en-IN') })}</p>
+            {/* What changes where money goes: the owner checks it before anything is replaced */}
+            <p className="font-semibold">{pending.shop.upiId ? t('backup.checkPayee', { upi: pending.shop.upiId }) : t('backup.noPayee')}</p>
+            {(pending.shop.upiId ?? '') !== (shop.upiId ?? '') && shop.upiId && (
+              <p className="font-semibold text-red-700">{t('backup.payeeChanged', { current: shop.upiId })}</p>
+            )}
+            {pending.shop.gstMode !== 'none' && pending.shop.gstin && <p>{t('backup.checkGstin', { gstin: pending.shop.gstin })}</p>}
+            <p className="muted mb-2 mt-1">{platform() === 'web' ? t('backup.webFirst') : t('backup.onlyYours')}</p>
             <div className="flex gap-2">
               <button className="btn-secondary flex-1" onClick={() => setPending(null)}>{t('common.cancel')}</button>
               <button className="btn-danger flex-1" onClick={restore}>{t('backup.replace')}</button>

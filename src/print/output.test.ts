@@ -3,7 +3,8 @@ import { computeBill } from '../core/billing'
 import { receiptText } from '../core/receipt'
 import type { Bill, Shop } from '../core/types'
 import { isValidUpiId, upiPaymentUri } from '../core/upi'
-import { normalisePhone, smsLink, whatsappLink } from './output'
+import { receiptHtml } from '../platform'
+import { escapeHtml, normalisePhone, safePaperWidth, smsLink, whatsappLink } from './output'
 
 const shop: Shop = {
   id: 'shop', name: 'Sharma Sweets', type: 'sweets', gstMode: 'regular', gstin: '27AAPFU0939F1ZV',
@@ -66,5 +67,20 @@ describe('sharing', () => {
   it('builds WhatsApp and SMS links', () => {
     expect(whatsappLink('Hi', '9876543210')).toMatch(/^https:\/\/wa\.me\/919876543210\?text=/)
     expect(smsLink('Hi', '9876543210')).toBe('sms:+919876543210?body=Hi')
+  })
+})
+
+describe('print pages', () => {
+  const evil = '58mm auto}</style><img src=x onerror="alert(1)"><style>' as unknown as 58
+  it('only ever uses 58 or 80 mm, whatever was stored', () => {
+    expect([safePaperWidth(58), safePaperWidth(80), safePaperWidth(evil), safePaperWidth(undefined), safePaperWidth('80')]).toEqual([58, 80, 58, 58, 58])
+  })
+  it('escapes receipt text and keeps a stored paper width out of the HTML', () => {
+    const html = receiptHtml('<b>Samosa</b> & tea', evil)
+    expect(html).toContain('&lt;b&gt;Samosa&lt;/b&gt; &amp; tea')
+    expect(html).not.toContain('onerror')
+    expect(html).toContain('size: 58mm auto')
+    expect(html).toContain("default-src 'none'")
+    expect(escapeHtml('<script>')).toBe('&lt;script&gt;')
   })
 })

@@ -5,10 +5,12 @@ dev-dist/
 .env
 .env.*
 coverage/
-# native builds (phase 2)
+# native builds
 android/app/build/
-electron/dist/
 # shop data exported while testing
 restropos-backup-*.json
 # Windows installer output
 release/
+# locally installed agent skills
+.agents/
+skills-lock.json

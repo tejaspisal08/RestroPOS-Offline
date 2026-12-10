@@ -23,13 +23,13 @@ The shop's data lives on its own device. Only the shop's own backups ever leave 
   - cancel with a reason (never deleted).
 - **Tables** (dhabas, restaurants): a running bill per table, kitchen tickets (KOT) with only what's new, move a bill to another table, settle when guests leave. Counter/parcel billing stays available.
 - **Reports:** today, yesterday, this month or chosen dates; totals per payment mode; item-wise sales; share the summary on WhatsApp.
-- **Backup:** one file with everything, checked for damage when restored, plus a reminder after 3 days without one.
+- **Backup:** one file with everything, checked for damage and for valid data when restored (the restore screen shows which UPI ID payments will go to), plus a reminder after 3 days without one. Before a restore, the apps save a copy of the current data.
 
 ## Get the apps
 
 GitHub builds both apps on every push (Actions → **Build apps** → the run → **Artifacts**):
 
-- **`android-apk`**: install it on the phone. Allow "Install unknown apps" for the app you open it with (Files, WhatsApp, Chrome).
+- **`android-apk`**: install it on the phone. Allow "Install unknown apps" for the app you open it with (Files, WhatsApp, Chrome). Builds from pushes are debug builds for testing; give shops the signed APK from a Release.
 - **`windows-installer`**: `RestroPOS-Setup-x.y.z.exe`. It isn't code-signed yet, so Windows SmartScreen shows "Windows protected your PC": click **More info → Run anyway**. On PCs with Smart App Control (like the development laptop) it won't run at all until it's signed.
 
 Pushing a tag such as `v0.2.0` also creates a **GitHub Release** with both files attached, to share with shops.
@@ -43,7 +43,25 @@ Pushing a tag such as `v0.2.0` also creates a **GitHub Release** with both files
    git tag -a v0.3.0 -m "RestroPOS Offline 0.3.0"
    git push origin main v0.3.0
    ```
-4. GitHub builds both apps and publishes the Release with the APK and the installer attached.
+4. GitHub builds both apps and publishes the Release with the APK, the installer, `SHA256SUMS.txt` and a build-provenance attestation (GitHub only provides those for public repositories; on a private one the Release is published without it). The tag must point at a commit on `main`: otherwise neither the signed APK nor the Release is built.
+
+### Android release key (once)
+
+Release APKs are signed with one key that never changes: Android only installs an update over the previous version when the key is the same, and a different key means uninstalling, which erases the shop's data. Create it once, keep the `.jks` file and its passwords somewhere safe (not in this repository), and add four repository secrets (Settings → Secrets and variables → Actions):
+
+```bash
+keytool -genkeypair -v -keystore restropos-release.jks -alias restropos -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 restropos-release.jks   # PowerShell: [Convert]::ToBase64String([IO.File]::ReadAllBytes("restropos-release.jks"))
+```
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | the base64 text from the second command |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `ANDROID_KEY_ALIAS` | `restropos` |
+| `ANDROID_KEY_PASSWORD` | the key password |
+
+A tag build fails with a clear message if these are missing. Phones that have an older APK (signed with a throwaway debug key) need one uninstall to move to the release key: **save a backup first** and restore it after installing.
 
 ## Printing
 

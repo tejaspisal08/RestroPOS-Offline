@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // Everything is bundled and cached by the service worker: after the first load the
 // app needs no network at all. The same build is wrapped for Android (Capacitor) and
-// Windows (Electron) in phase 2.
+// Windows (Electron).
 export default defineConfig({
   base: './',
   plugins: [
@@ -27,7 +27,9 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
     }),
   ],
-  server: { port: 5180, host: true },
+  // Dev server on this PC only. To open it from a phone on the same Wi-Fi, run
+  // `npm run dev -- --host` while testing, on a network you trust.
+  server: { port: 5180 },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
