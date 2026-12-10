@@ -2,7 +2,7 @@
 // GST rate is a placeholder: the owner edits them (and confirms GST with their CA).
 import type { Category, Item, Portion, SellBy, Shop, ShopType } from '../core/types'
 import { db, newId } from './db'
-import { defaultTables } from './tables'
+import { defaultTables, type TableLabel } from './tables'
 
 type SeedItem = [name: string, sellBy: SellBy, rupees: number | [label: string, rupees: number][]]
 type SeedMenu = { category: string; items: SeedItem[] }[]
@@ -65,12 +65,12 @@ export const servesAtTables = (type: ShopType): boolean => type === 'dhaba' || t
 
 /** First-time setup: the shop profile, (optionally) a starter menu for its type, and
  *  10 tables when the shop serves at tables. */
-export async function createShop(shop: Omit<Shop, 'id' | 'createdAt'>, withStarterMenu: boolean, tableCount = 10): Promise<void> {
+export async function createShop(shop: Omit<Shop, 'id' | 'createdAt'>, withStarterMenu: boolean, tableCount = 10, tableLabel?: TableLabel): Promise<void> {
   const { categories, items } = withStarterMenu ? starterMenu(shop.type) : starterMenu('other')
   await db.transaction('rw', [db.shop, db.categories, db.items, db.diningTables], async () => {
     await db.shop.put({ ...shop, id: 'shop', createdAt: new Date().toISOString() })
     await db.categories.bulkPut(categories)
     await db.items.bulkPut(items)
-    if (shop.tablesEnabled) await db.diningTables.bulkPut(defaultTables(tableCount))
+    if (shop.tablesEnabled) await db.diningTables.bulkPut(defaultTables(tableCount, 1, tableLabel))
   })
 }

@@ -8,6 +8,7 @@ import { addTables, deleteTable, renameTable } from '../db/tables'
 
 export default function TablesSettings({ shop }: { shop: Shop }) {
   const { t } = useTranslation()
+  const tableLabel = (n: number) => t('tables.defaultName', { n })
   const tables = useLiveQuery(() => db.diningTables.orderBy('sortOrder').toArray(), [], [])
   const busy = useLiveQuery(async () => new Set(await db.openOrders.toCollection().primaryKeys()), [], new Set<string>())
 
@@ -22,7 +23,7 @@ export default function TablesSettings({ shop }: { shop: Shop }) {
   const toggle = (on: boolean) => run(async () => {
     if (!on && busy.size > 0) throw new Error(t('tables.cannotTurnOff'))
     await db.shop.update('shop', { tablesEnabled: on })
-    if (on && (await db.diningTables.count()) === 0) await addTables(10)
+    if (on && (await db.diningTables.count()) === 0) await addTables(10, tableLabel)
   })
 
   return (
@@ -44,8 +45,8 @@ export default function TablesSettings({ shop }: { shop: Shop }) {
             ))}
           </div>
           <div className="flex gap-2">
-            <button className="btn-secondary flex-1" onClick={() => void run(() => addTables(1))}><Plus size={16} />{t('tables.addOne')}</button>
-            <button className="btn-secondary flex-1" onClick={() => void run(() => addTables(5))}><Plus size={16} />{t('tables.addFive')}</button>
+            <button className="btn-secondary flex-1" onClick={() => void run(() => addTables(1, tableLabel))}><Plus size={16} />{t('tables.addOne')}</button>
+            <button className="btn-secondary flex-1" onClick={() => void run(() => addTables(5, tableLabel))}><Plus size={16} />{t('tables.addFive')}</button>
           </div>
         </>
       )}

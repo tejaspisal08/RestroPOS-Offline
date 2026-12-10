@@ -231,7 +231,6 @@
   "tables": {
     "title": "Tables",
     "busyCount": "{{busy}} of {{total}} busy",
-    "parcel": "Counter / parcel",
     "free": "Free",
     "minutes_one": "{{count}} min",
     "minutes_other": "{{count}} min",
@@ -240,7 +239,6 @@
     "back": "Back to tables",
     "since": "Open since {{time}}",
     "kot": "KOT",
-    "notSent": "not sent to kitchen",
     "nothingNew": "Nothing new for the kitchen",
     "kotSent": "KOT {{number}} sent to the kitchen",
     "move": "Move to another table",
@@ -254,7 +252,12 @@
     "name": "Table name",
     "addOne": "Add a table",
     "addFive": "Add 5 tables",
-    "cannotTurnOff": "Settle the running table bills first"
+    "cannotTurnOff": "Settle the running table bills first",
+    "newCount_one": "{{count}} new",
+    "newCount_other": "{{count}} new",
+    "new": "new",
+    "moveShort": "Move",
+    "defaultName": "Table {{n}}"
   },
   "app": {
     "pressAgainToExit": "Press back again to exit"

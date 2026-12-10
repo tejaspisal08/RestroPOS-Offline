@@ -4,17 +4,21 @@ import { addLine, emptyTicket, markAllSent, putBack, removeLine, setQuantity, ty
 import type { CartLine, DiningTable, OpenOrder } from '../core/types'
 import { db, newId } from './db'
 
-export function defaultTables(count: number, start = 1): DiningTable[] {
-  return Array.from({ length: count }, (_, i) => ({ id: newId(), name: `Table ${start + i}`, sortOrder: start + i - 1 }))
+/** How a new table is named, in the shop's language (the screens pass t('tables.defaultName')) */
+export type TableLabel = (n: number) => string
+const englishLabel: TableLabel = (n) => `Table ${n}`
+
+export function defaultTables(count: number, start = 1, label: TableLabel = englishLabel): DiningTable[] {
+  return Array.from({ length: count }, (_, i) => ({ id: newId(), name: label(start + i), sortOrder: start + i - 1 }))
 }
 
-export async function addTables(count: number): Promise<void> {
+export async function addTables(count: number, label: TableLabel = englishLabel): Promise<void> {
   const existing = await db.diningTables.toArray()
   const used = new Set(existing.map((t) => t.name))
   let n = 1
   const fresh: DiningTable[] = []
   while (fresh.length < count) {
-    const name = `Table ${n++}`
+    const name = label(n++)
     if (!used.has(name)) fresh.push({ id: newId(), name, sortOrder: existing.length + fresh.length })
   }
   await db.diningTables.bulkAdd(fresh)

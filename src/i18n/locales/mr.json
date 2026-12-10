@@ -231,7 +231,6 @@
   "tables": {
     "title": "टेबल",
     "busyCount": "{{total}} पैकी {{busy}} भरलेली",
-    "parcel": "काउंटर / पार्सल",
     "free": "रिकामे",
     "minutes_one": "{{count}} मिनिट",
     "minutes_other": "{{count}} मिनिटे",
@@ -240,7 +239,6 @@
     "back": "टेबलवर परत",
     "since": "{{time}} पासून चालू",
     "kot": "KOT",
-    "notSent": "किचनला पाठवले नाही",
     "nothingNew": "किचनसाठी काही नवीन नाही",
     "kotSent": "KOT {{number}} किचनला पाठवले",
     "move": "दुसऱ्या टेबलवर हलवा",
@@ -254,7 +252,12 @@
     "name": "टेबलचे नाव",
     "addOne": "एक टेबल जोडा",
     "addFive": "5 टेबल जोडा",
-    "cannotTurnOff": "आधी चालू टेबल बिले पूर्ण करा"
+    "cannotTurnOff": "आधी चालू टेबल बिले पूर्ण करा",
+    "newCount_one": "{{count}} नवीन",
+    "newCount_other": "{{count}} नवीन",
+    "new": "नवीन",
+    "moveShort": "टेबल बदला",
+    "defaultName": "टेबल {{n}}"
   },
   "app": {
     "pressAgainToExit": "बाहेर पडण्यासाठी पुन्हा बॅक दाबा"
