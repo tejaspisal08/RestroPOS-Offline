@@ -32,7 +32,8 @@
     "start": "Start billing",
     "badUpi": "That UPI ID doesn't look right (example: shopname@okaxis)",
     "badGstin": "GSTIN must be 15 letters and numbers",
-    "done": "Shop ready!"
+    "done": "Shop ready!",
+    "gstin": "GSTIN (15 letters and numbers)"
   },
   "shopType": {
     "bakery": "Bakery / cakes",

@@ -32,7 +32,8 @@
     "start": "बिलिंग सुरू करा",
     "badUpi": "UPI ID बरोबर वाटत नाही (उदा. shopname@okaxis)",
     "badGstin": "GSTIN मध्ये 15 अक्षरे आणि अंक असावेत",
-    "done": "दुकान तयार आहे!"
+    "done": "दुकान तयार आहे!",
+    "gstin": "GSTIN (15 अक्षरे आणि अंक)"
   },
   "shopType": {
     "bakery": "बेकरी / केक",
