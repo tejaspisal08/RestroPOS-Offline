@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
-import type { Shop } from '../core/types'
+import type { DiningTable, Shop } from '../core/types'
 import { db } from '../db/db'
 import { addTables, deleteTable, renameTable } from '../db/tables'
 
@@ -20,6 +20,20 @@ export default function TablesSettings({ shop }: { shop: Shop }) {
     }
   }
 
+  // Deleting is immediate, with Undo (as on the bill): the table comes back with its name and place
+  const remove = (table: DiningTable) => run(async () => {
+    await deleteTable(table.id)
+    toast(
+      (shown) => (
+        <span className="flex items-center gap-3">
+          {t('tables.deleted', { table: table.name })}
+          <button className="btn-secondary min-h-11 px-4" onClick={() => { void db.diningTables.put(table); toast.dismiss(shown.id) }}>{t('common.undo')}</button>
+        </span>
+      ),
+      { duration: 5000 },
+    )
+  })
+
   const toggle = (on: boolean) => run(async () => {
     if (!on && busy.size > 0) throw new Error(t('tables.cannotTurnOff'))
     await db.shop.update('shop', { tablesEnabled: on })
@@ -27,10 +41,10 @@ export default function TablesSettings({ shop }: { shop: Shop }) {
   })
 
   return (
-    <section className="card space-y-3 p-4">
+    <section id="tables" className="card space-y-3 p-4">
       <h2 className="text-lg font-bold">{t('tables.settingsTitle')}</h2>
-      <label className="flex items-center gap-3">
-        <input type="checkbox" className="h-5 w-5 accent-[#E85D26]" checked={!!shop.tablesEnabled} onChange={(e) => void toggle(e.target.checked)} />
+      <label className="flex min-h-12 items-center gap-3">
+        <input type="checkbox" className="h-6 w-6 shrink-0 accent-[#E85D26]" checked={!!shop.tablesEnabled} onChange={(e) => void toggle(e.target.checked)} />
         <span>{t('tables.serveAtTables')}<span className="muted block text-sm">{t('tables.serveHint')}</span></span>
       </label>
       {shop.tablesEnabled && (
@@ -40,7 +54,8 @@ export default function TablesSettings({ shop }: { shop: Shop }) {
               <div key={x.id} className="flex items-center gap-1">
                 <input className="input py-2" defaultValue={x.name} aria-label={t('tables.name')}
                   onBlur={(e) => { if (e.target.value.trim() !== x.name) void run(() => renameTable(x.id, e.target.value)) }} />
-                <button className="p-1.5 text-red-600 disabled:opacity-30" disabled={busy.has(x.id)} onClick={() => void run(() => deleteTable(x.id))} aria-label={t('common.delete')}><Trash2 size={16} /></button>
+                <button className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-red-600 active:bg-red-50 disabled:opacity-30" disabled={busy.has(x.id)} onClick={() => void remove(x)}
+                  aria-label={t('tables.delete', { table: x.name })}><Trash2 size={18} /></button>
               </div>
             ))}
           </div>

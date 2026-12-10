@@ -177,7 +177,10 @@
     "footer": "Message at the bottom of bills",
     "footerHint": "Thank you! Visit again.",
     "paper": "Printer paper width",
-    "language": "Language"
+    "language": "Language",
+    "unsaved": "Unsaved changes",
+    "discard": "Discard",
+    "needName": "Enter the shop name"
   },
   "backup": {
     "title": "Backup",
@@ -208,7 +211,8 @@
     "beforeRestoreCopy": "{{date}} {{time}}: before a restore",
     "restoreCopy": "Restore this copy",
     "oldFolder": "Older versions of this app kept copies in the folder Documents/RestroPOS Backups, where other apps on this phone can read your bills and customers' phone numbers. If that folder is on this phone, delete it with the Files app. This app now keeps its copies where only it can read them.",
-    "oldFolderDone": "Done, or there is no such folder"
+    "oldFolderDone": "Done, or there is no such folder",
+    "noneYet": "No backup saved yet."
   },
   "printer": {
     "title": "Printer",
@@ -265,14 +269,16 @@
     "serveHint": "Keep a running bill per table, print kitchen tickets (KOT), settle when the guests leave.",
     "howMany": "How many tables?",
     "name": "Table name",
-    "addOne": "Add a table",
-    "addFive": "Add 5 tables",
+    "addOne": "1 table",
+    "addFive": "5 tables",
     "cannotTurnOff": "Settle the running table bills first",
     "newCount_one": "{{count}} new",
     "newCount_other": "{{count}} new",
     "new": "new",
     "moveShort": "Move",
-    "defaultName": "Table {{n}}"
+    "defaultName": "Table {{n}}",
+    "delete": "Delete {{table}}",
+    "deleted": "{{table}} deleted"
   },
   "app": {
     "pressAgainToExit": "Press back again to exit"
