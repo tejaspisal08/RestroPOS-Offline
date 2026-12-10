@@ -29,6 +29,25 @@ export function removeLine(t: Ticket, key: string): Ticket {
   return { ...t, lines: t.lines.filter((l) => l.key !== key) }
 }
 
+/** A line taken off the bill, and where it was, so Undo can put it back */
+export interface RemovedLine {
+  line: OrderLine
+  index: number
+}
+
+/**
+ * Undo: puts removed lines back where they were, with their kitchen count (`sent`), so a
+ * table's restored line isn't sent to the kitchen again. Lines already back (same key)
+ * are skipped; lines added since stay. The discount returns only if none was set since.
+ */
+export function putBack(t: Ticket, removed: RemovedLine[], discount: Discount = null): Ticket {
+  const lines = [...t.lines]
+  for (const { line, index } of removed) {
+    if (!lines.some((l) => l.key === line.key)) lines.splice(Math.min(index, lines.length), 0, line)
+  }
+  return { lines, discount: t.discount ?? discount }
+}
+
 /** What the kitchen hasn't been told about yet (for the next KOT). */
 export function kitchenDelta(t: Ticket): OrderLine[] {
   return t.lines

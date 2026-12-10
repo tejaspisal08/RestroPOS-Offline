@@ -1,3 +1,4 @@
+import { UserPlus } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
@@ -29,6 +30,9 @@ export default function PayDialog({ shop, cart, discount, total, table, onPaid, 
   const [split, setSplit] = useState({ cash: '', upi: '', card: '' })
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  // Name and phone are needed for udhaar; otherwise only on request (WhatsApp/SMS bill)
+  const [askCustomer, setAskCustomer] = useState(false)
+  const showCustomer = mode === 'credit' || askCustomer || !!name || !!phone // never hide what will be saved
   const [busy, setBusy] = useState(false)
 
   const tenderedPaise = parseRupees(tendered) ?? 0
@@ -64,7 +68,15 @@ export default function PayDialog({ shop, cart, discount, total, table, onPaid, 
   }
 
   return (
-    <Modal title={`${table ? `${table.name} · ` : ''}${t('pay.title')} ${formatRupees(total)}`} onClose={onClose}>
+    <Modal
+      title={`${table ? `${table.name} · ` : ''}${t('pay.title')} ${formatRupees(total)}`}
+      onClose={onClose}
+      footer={
+        <button className="btn-primary w-full py-4 text-lg" disabled={!canPay} onClick={pay}>
+          {mode === 'upi' ? t('pay.upiReceived') : t('pay.confirm')}
+        </button>
+      }
+    >
       <div className="mb-4 grid grid-cols-5 gap-1.5">
         {MODES.map((m) => (
           <button key={m} onClick={() => setMode(m)} className={`${mode === m ? 'btn-primary' : 'btn-secondary'} px-1 py-3 text-sm`}>{t(`pay.${m}`)}</button>
@@ -119,21 +131,25 @@ export default function PayDialog({ shop, cart, discount, total, table, onPaid, 
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <div>
-          <label className="label">{t('pay.customerName')}{mode === 'credit' ? ' *' : ''}</label>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div>
-          <label className="label">{t('pay.customerPhone')}{mode === 'credit' ? ' *' : ''}</label>
-          <input className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        </div>
-      </div>
-      {mode === 'credit' && <p className="muted mt-1 text-sm">{t('pay.creditHint')}</p>}
-
-      <button className="btn-primary mt-5 w-full py-4 text-lg" disabled={!canPay} onClick={pay}>
-        {mode === 'upi' ? t('pay.upiReceived') : t('pay.confirm')}
-      </button>
+      {showCustomer ? (
+        <>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <div>
+              <label className="label" htmlFor="pay-name">{t('pay.customerName')}{mode === 'credit' ? ' *' : ''}</label>
+              <input id="pay-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus={mode !== 'credit'} />
+            </div>
+            <div>
+              <label className="label" htmlFor="pay-phone">{t('pay.customerPhone')}{mode === 'credit' ? ' *' : ''}</label>
+              <input id="pay-phone" className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </div>
+          </div>
+          {mode === 'credit' && <p className="muted mt-1 text-sm">{t('pay.creditHint')}</p>}
+        </>
+      ) : (
+        <button className="btn-secondary mt-4 w-full" onClick={() => setAskCustomer(true)}>
+          <UserPlus size={18} />{t('pay.addCustomer')}
+        </button>
+      )}
     </Modal>
   )
 }

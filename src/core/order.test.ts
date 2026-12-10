@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { kotText } from './kot'
-import { addLine, emptyTicket, kitchenDelta, markAllSent, removeLine, setQuantity } from './order'
+import { addLine, emptyTicket, kitchenDelta, markAllSent, putBack, removeLine, setQuantity } from './order'
 import type { CartLine } from './types'
 
 const dal: Omit<CartLine, 'key'> = { itemId: 'dal', name: 'Dal tadka', sellBy: 'portion', portionLabel: 'Full', unitPrice: 16000, quantity: 1, gstRateBp: 500 }
@@ -22,6 +22,30 @@ describe('editing a bill', () => {
     t = setQuantity(t, 'a', 0)
     expect(t.lines.map((l) => l.key)).toEqual(['b'])
     expect(removeLine(t, 'b').lines).toEqual([])
+  })
+})
+
+describe('undo', () => {
+  const l = (key: string, sent?: number) => ({ key, itemId: key, name: key, sellBy: 'piece' as const, unitPrice: 1000, quantity: 2, gstRateBp: 0, sent })
+  it('puts a removed line back in its place, with what the kitchen already has', () => {
+    const t = { lines: [l('a'), l('b', 2), l('c')], discount: null }
+    const after = removeLine(t, 'b')
+    const back = putBack(after, [{ line: t.lines[1]!, index: 1 }])
+    expect(back.lines.map((x) => x.key)).toEqual(['a', 'b', 'c'])
+    expect(back.lines[1]!.sent).toBe(2)
+    expect(kitchenDelta(back).map((x) => x.key)).toEqual(['a', 'c'])
+  })
+  it('restores a cleared bill and its discount, keeping lines added since', () => {
+    const t = { lines: [l('a'), l('b')], discount: { kind: 'percent' as const, valueBp: 1000 } }
+    const removed = t.lines.map((line, index) => ({ line, index }))
+    const since = { lines: [l('z')], discount: null }
+    const back = putBack(since, removed, t.discount)
+    expect(back.lines.map((x) => x.key)).toEqual(['a', 'b', 'z'])
+    expect(back.discount).toEqual(t.discount)
+  })
+  it('does nothing twice (Undo tapped again)', () => {
+    const t = { lines: [l('a')], discount: null }
+    expect(putBack(t, [{ line: l('a'), index: 0 }]).lines).toHaveLength(1)
   })
 })
 
