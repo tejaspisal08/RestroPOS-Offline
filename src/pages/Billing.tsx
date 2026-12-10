@@ -12,7 +12,7 @@ import { computeBill, lineGross } from '../core/billing'
 import { gramsText, priceLabel } from '../core/format'
 import { kotText } from '../core/kot'
 import { formatRupees } from '../core/money'
-import { kitchenDelta } from '../core/order'
+import { kitchenDelta, type RemovedLine } from '../core/order'
 import type { Bill, CartLine, DiningTable, Item, Shop } from '../core/types'
 import { db } from '../db/db'
 import { moveOrder, nextKotNumber, tableOrder } from '../db/tables'
@@ -64,6 +64,28 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
   const count = ticket.lines.length
   const pendingKitchen = table ? kitchenDelta(ticket).length : 0
 
+  // Removing is immediate, with Undo: a confirmation would get tapped through by habit
+  const undoToast = (message: string, undo: () => void) =>
+    toast(
+      (shown) => (
+        <span className="flex items-center gap-3">
+          {message}
+          <button className="btn-secondary min-h-11 px-4" onClick={() => { undo(); toast.dismiss(shown.id) }}>{t('common.undo')}</button>
+        </span>
+      ),
+      { duration: 5000 },
+    )
+  const removeLine = (line: CartLine, index: number) => {
+    ticket.remove(line.key)
+    undoToast(t('billing.removed', { name: line.name }), () => ticket.putBack([{ line, index }]))
+  }
+  const clearBill = () => {
+    const removed: RemovedLine[] = ticket.lines.map((line, index) => ({ line, index }))
+    const discount = ticket.discount
+    ticket.clear()
+    undoToast(t('billing.cleared'), () => ticket.putBack(removed, discount))
+  }
+
   const tap = (item: Item) => {
     if (item.sellBy === 'weight') return setWeighing({ item })
     if (item.sellBy === 'portion') return setPortioning(item)
@@ -91,29 +113,34 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
     <div className="flex h-full flex-col">
       <div className="flex-1 space-y-2 overflow-y-auto p-3">
         {count === 0 && <p className="muted mt-10 text-center">{t('billing.empty')}</p>}
-        {ticket.lines.map((l) => (
-          <div key={l.key} className="card flex items-center gap-2 p-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{l.name}{l.portionLabel ? ` (${l.portionLabel})` : ''}</p>
-              <p className="muted text-sm">
-                {l.sellBy === 'weight' ? `${gramsText(l.quantity)} × ${formatRupees(l.unitPrice)}/kg` : `${formatRupees(l.unitPrice)} each`}
+        {ticket.lines.map((l, index) => (
+          // Two rows: the name gets the full width (Hindi/Marathi names are long), the
+          // controls are 48px targets on their own row
+          <div key={l.key} className="card p-2.5">
+            <div className="flex items-start gap-2">
+              <p className="min-w-0 flex-1 font-semibold leading-snug">{l.name}{l.portionLabel ? ` (${l.portionLabel})` : ''}</p>
+              <span className="font-semibold">{formatRupees(lineGross(l))}</span>
+            </div>
+            <div className="mt-1 flex items-center gap-2">
+              <p className="muted min-w-0 flex-1 text-sm">
+                {l.sellBy === 'weight' ? `${gramsText(l.quantity)} × ${formatRupees(l.unitPrice)}/kg` : t('billing.each', { price: formatRupees(l.unitPrice) })}
                 {table && (l.sent ?? 0) < l.quantity && <span className="ml-1 font-semibold text-amber-700">· {t('tables.notSent')}</span>}
               </p>
+              {l.sellBy === 'weight' ? (
+                <button className="btn-secondary min-h-12 px-3" onClick={() => {
+                  const item = items.find((i) => i.id === l.itemId)
+                  if (item) setWeighing({ item, line: l })
+                }}>{gramsText(l.quantity)}</button>
+              ) : (
+                <div className="flex items-center gap-1">
+                  <button className="btn-secondary h-12 w-12 p-0" aria-label={t('billing.less', { name: l.name })}
+                    onClick={() => (l.quantity > 1 ? ticket.setQuantity(l.key, l.quantity - 1) : removeLine(l, index))}><Minus size={18} /></button>
+                  <span className="w-8 text-center text-lg font-bold">{l.quantity}</span>
+                  <button className="btn-secondary h-12 w-12 p-0" aria-label={t('billing.more', { name: l.name })} onClick={() => ticket.setQuantity(l.key, l.quantity + 1)}><Plus size={18} /></button>
+                </div>
+              )}
+              <button className="ml-1 flex h-12 w-12 items-center justify-center rounded-xl text-red-600 active:bg-red-50" aria-label={t('billing.remove', { name: l.name })} onClick={() => removeLine(l, index)}><Trash2 size={20} /></button>
             </div>
-            {l.sellBy === 'weight' ? (
-              <button className="btn-secondary px-3 py-1.5" onClick={() => {
-                const item = items.find((i) => i.id === l.itemId)
-                if (item) setWeighing({ item, line: l })
-              }}>{gramsText(l.quantity)}</button>
-            ) : (
-              <div className="flex items-center gap-1">
-                <button className="btn-secondary p-2" aria-label="less" onClick={() => ticket.setQuantity(l.key, l.quantity - 1)}><Minus size={16} /></button>
-                <span className="w-7 text-center text-lg font-bold">{l.quantity}</span>
-                <button className="btn-secondary p-2" aria-label="more" onClick={() => ticket.setQuantity(l.key, l.quantity + 1)}><Plus size={16} /></button>
-              </div>
-            )}
-            <span className="w-20 text-right font-semibold">{formatRupees(lineGross(l))}</span>
-            <button className="p-1 text-red-600" aria-label="remove" onClick={() => ticket.remove(l.key)}><Trash2 size={18} /></button>
           </div>
         ))}
       </div>
@@ -131,7 +158,7 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
         )}
         <div className="flex gap-2 pt-1">
           <button className="btn-secondary px-3" disabled={!count} onClick={() => setDiscounting(true)} aria-label={t('billing.discount')}><Percent size={18} /></button>
-          {!table && <button className="btn-secondary px-3" disabled={!count} onClick={() => ticket.clear()} aria-label={t('billing.clear')}><Trash2 size={18} /></button>}
+          {!table && <button className="btn-secondary px-3" disabled={!count} onClick={clearBill} aria-label={t('billing.clear')}><Trash2 size={18} /></button>}
           <button className="btn-primary flex-1 py-3.5 text-lg" disabled={!count} onClick={() => setPaying(true)}>
             {t('billing.pay')} {formatRupees(totals.total)}
           </button>
@@ -153,7 +180,7 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
           )}
           <div className="relative">
             <Search className="muted absolute left-3 top-3" size={20} />
-            <input className="input pl-10" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('billing.search')} />
+            <input className="input pl-10" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('billing.search')} aria-label={t('billing.search')} />
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1">
             {hasFavourites && <button className={activeFilter === 'fav' ? 'chip-on' : 'chip'} onClick={() => setFilter('fav')}><Star size={14} className="-mt-0.5 mr-1 inline" />{t('billing.favourites')}</button>}

@@ -4,7 +4,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { Discount } from '../core/billing'
-import { addLine, removeLine, setQuantity, type Ticket } from '../core/order'
+import { addLine, putBack, removeLine, setQuantity, type RemovedLine, type Ticket } from '../core/order'
 import type { CartLine } from '../core/types'
 import { newId } from '../db/db'
 
@@ -14,6 +14,7 @@ interface CartState extends Ticket {
   remove: (key: string) => void
   setDiscount: (d: Discount) => void
   clear: () => void
+  putBack: (removed: RemovedLine[], discount?: Discount) => void
 }
 
 export const useCart = create<CartState>()(
@@ -26,6 +27,7 @@ export const useCart = create<CartState>()(
       remove: (key) => set((s) => removeLine(s, key)),
       setDiscount: (discount) => set({ discount }),
       clear: () => set({ lines: [], discount: null }),
+      putBack: (removed, discount) => set((s) => putBack(s, removed, discount)),
     }),
     { name: 'restropos-cart', storage: createJSONStorage(() => localStorage) },
   ),

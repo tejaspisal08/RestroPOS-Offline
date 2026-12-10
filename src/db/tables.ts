@@ -1,6 +1,6 @@
 // Tables and their running bills (dhabas, restaurants).
 import type { Discount } from '../core/billing'
-import { addLine, emptyTicket, markAllSent, removeLine, setQuantity, type Ticket } from '../core/order'
+import { addLine, emptyTicket, markAllSent, putBack, removeLine, setQuantity, type RemovedLine, type Ticket } from '../core/order'
 import type { CartLine, DiningTable, OpenOrder } from '../core/types'
 import { db, newId } from './db'
 
@@ -50,6 +50,7 @@ export const tableOrder = {
   setDiscount: (tableId: string, discount: Discount) => change(tableId, (t) => ({ ...t, discount })),
   clear: (tableId: string) => change(tableId, () => emptyTicket()),
   markSent: (tableId: string) => change(tableId, markAllSent),
+  putBack: (tableId: string, removed: RemovedLine[], discount?: Discount) => change(tableId, (t) => putBack(t, removed, discount)),
 }
 
 /** Next kitchen ticket number (restarts every day) */

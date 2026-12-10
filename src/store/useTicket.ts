@@ -2,6 +2,7 @@
 // localStorage) and a table's running bill (database).
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Discount } from '../core/billing'
+import type { RemovedLine } from '../core/order'
 import type { CartLine, DiningTable, OrderLine } from '../core/types'
 import { db } from '../db/db'
 import { tableOrder } from '../db/tables'
@@ -16,6 +17,8 @@ export interface TicketApi {
   remove: (key: string) => void
   setDiscount: (d: Discount) => void
   clear: () => void
+  /** Undo: puts removed lines (and the discount) back */
+  putBack: (removed: RemovedLine[], discount?: Discount) => void
 }
 
 const report = (p: Promise<unknown>) => void p.catch((err) => console.error(err))
@@ -34,5 +37,6 @@ export function useTicket(table?: DiningTable): TicketApi {
     remove: (key) => report(tableOrder.remove(id, key)),
     setDiscount: (d) => report(tableOrder.setDiscount(id, d)),
     clear: () => report(tableOrder.clear(id)),
+    putBack: (removed, discount) => report(tableOrder.putBack(id, removed, discount)),
   }
 }

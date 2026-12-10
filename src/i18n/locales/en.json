@@ -14,7 +14,9 @@
     "save": "Save",
     "saved": "Saved",
     "delete": "Delete",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "close": "Close"
   },
   "setup": {
     "title": "Set up your shop",
@@ -74,7 +76,13 @@
     "currentBill": "Current bill",
     "addMore": "Add more",
     "paid": "Paid",
-    "newBill": "New bill"
+    "newBill": "New bill",
+    "each": "{{price}} each",
+    "less": "One less {{name}}",
+    "more": "One more {{name}}",
+    "remove": "Remove {{name}}",
+    "removed": "{{name}} removed",
+    "cleared": "Bill cleared"
   },
   "pay": {
     "title": "Collect",
@@ -96,7 +104,8 @@
     "customerName": "Customer name",
     "customerPhone": "Customer phone",
     "creditHint": "Udhaar (pay later) bills need a name or phone.",
-    "confirm": "Confirm payment"
+    "confirm": "Confirm payment",
+    "addCustomer": "Add customer name or phone"
   },
   "bill": {
     "print": "Print"
