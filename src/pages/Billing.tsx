@@ -8,7 +8,7 @@ import BillActions from '../components/BillActions'
 import Modal from '../components/Modal'
 import PayDialog from '../components/PayDialog'
 import { PortionDialog, WeightDialog } from '../components/QuantityDialogs'
-import { computeBill, lineGross } from '../core/billing'
+import { changeDue, computeBill, discountAmount, lineGross, type Discount } from '../core/billing'
 import { gramsText, priceLabel } from '../core/format'
 import { kotText } from '../core/kot'
 import { formatRupees } from '../core/money'
@@ -268,8 +268,15 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
           setPortioning(null)
         }} />
       )}
-      {discounting && <DiscountDialog ticket={ticket} onClose={() => setDiscounting(false)} />}
-      {moving && table && <MoveDialog from={table} onClose={() => setMoving(false)} onMoved={(to) => { setMoving(false); navigate(`/tables/${to.id}`, { replace: true }) }} />}
+      {discounting && <DiscountDialog ticket={ticket} shop={shop} onClose={() => setDiscounting(false)} />}
+      {moving && table && <MoveDialog from={table} onClose={() => setMoving(false)} onMoved={(to) => {
+        setMoving(false)
+        navigate(`/tables/${to.id}`, { replace: true })
+        // A mis-tap moves the bill to the wrong table: Undo moves it straight back
+        undoToast(t('tables.moved', { from: table.name, to: to.name }), () => {
+          void moveOrder(to.id, table.id).then(() => navigate(`/tables/${table.id}`, { replace: true })).catch((err: Error) => toast.error(err.message))
+        })
+      }} />}
       {paying && (
         <PayDialog shop={shop} cart={ticket.lines} discount={ticket.discount} total={totals.total} table={table} onClose={() => setPaying(false)}
           onPaid={(bill) => {
@@ -279,11 +286,15 @@ export default function Billing({ shop, table }: { shop: Shop; table?: DiningTab
           }} />
       )}
       {paid && (
-        <Modal title={`${t('billing.paid')} · ${paid.number}`} onClose={() => { setPaid(null); if (table) leaveTable() }}>
+        <Modal title={`${t('billing.paid')} · ${paid.number}`} onClose={() => { setPaid(null); if (table) leaveTable() }}
+          footer={
+            <button className="btn-primary w-full py-3.5 text-lg" onClick={() => { setPaid(null); if (table) leaveTable() }}>
+              {table ? t('tables.back') : t('billing.newBill')}
+            </button>
+          }>
+          {/* The change to hand over, while the cashier counts it out (the pay dialog is gone by now) */}
+          <PaidChange bill={paid} />
           <BillActions bill={paid} shop={shop} />
-          <button className="btn-primary mt-3 w-full py-3.5 text-lg" onClick={() => { setPaid(null); if (table) leaveTable() }}>
-            {table ? t('tables.back') : t('billing.newBill')}
-          </button>
         </Modal>
       )}
     </div>
@@ -303,7 +314,6 @@ function MoveDialog({ from, onClose, onMoved }: { from: DiningTable; onClose: ()
   const move = async (to: DiningTable) => {
     try {
       await moveOrder(from.id, to.id)
-      toast.success(t('tables.moved', { from: from.name, to: to.name }))
       onMoved(to)
     } catch (err) {
       toast.error((err as Error).message)
@@ -319,7 +329,20 @@ function MoveDialog({ from, onClose, onMoved }: { from: DiningTable; onClose: ()
   )
 }
 
-function DiscountDialog({ ticket, onClose }: { ticket: TicketApi; onClose: () => void }) {
+/** On the paid sheet: "Give back ₹80.00", when cash given was more than the cash due */
+function PaidChange({ bill }: { bill: Bill }) {
+  const { t } = useTranslation()
+  const cash = bill.payments.find((p) => p.mode === 'cash')
+  const change = cash && bill.cashTendered ? changeDue(cash.amount, bill.cashTendered) : null
+  if (!change) return null
+  return (
+    <p className="mb-3 rounded-lg bg-green-50 p-3 text-center text-2xl font-bold text-green-800" role="status">
+      {t('pay.change', { amount: formatRupees(change) })}
+    </p>
+  )
+}
+
+function DiscountDialog({ ticket, shop, onClose }: { ticket: TicketApi; shop: Shop; onClose: () => void }) {
   const { t } = useTranslation()
   const [kind, setKind] = useState<'percent' | 'amount'>(ticket.discount?.kind ?? 'percent')
   const [value, setValue] = useState(() => {
@@ -327,23 +350,45 @@ function DiscountDialog({ ticket, onClose }: { ticket: TicketApi; onClose: () =>
     if (!d) return ''
     return d.kind === 'percent' ? String(d.valueBp / 100) : String(d.value / 100)
   })
+  const n = Number(value)
+  const discount: Discount = !value || !(n > 0) ? null : kind === 'percent' ? { kind, valueBp: Math.round(Math.min(n, 100) * 100) } : { kind, value: Math.round(n * 100) }
+  // What it does to this bill, before applying it
+  const before = computeBill(ticket.lines, shop, null).totals // without any discount
+  const after = computeBill(ticket.lines, shop, discount).totals
+  const off = discountAmount(discount, before.gross)
   const apply = () => {
-    const n = Number(value)
-    if (!value || !(n > 0)) ticket.setDiscount(null)
-    else ticket.setDiscount(kind === 'percent' ? { kind, valueBp: Math.round(Math.min(n, 100) * 100) } : { kind, value: Math.round(n * 100) })
+    ticket.setDiscount(discount)
     onClose()
   }
   return (
-    <Modal title={t('billing.discount')} onClose={onClose}>
-      <div className="mb-3 flex gap-2">
-        <button className={kind === 'percent' ? 'chip-on' : 'chip'} onClick={() => setKind('percent')}>%</button>
-        <button className={kind === 'amount' ? 'chip-on' : 'chip'} onClick={() => setKind('amount')}>₹</button>
-      </div>
-      <input className="input text-xl" inputMode="decimal" autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder={kind === 'percent' ? '10' : '50'} />
-      <div className="mt-4 flex gap-2">
-        <button className="btn-secondary flex-1" onClick={() => { ticket.setDiscount(null); onClose() }}>{t('billing.noDiscount')}</button>
-        <button className="btn-primary flex-1" onClick={apply}>{t('common.apply')}</button>
-      </div>
+    <Modal title={t('billing.discount')} onClose={onClose}
+      footer={
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary flex-1" onClick={() => { ticket.setDiscount(null); onClose() }}>{t('billing.noDiscount')}</button>
+          <button type="submit" form="discount-form" className="btn-primary flex-1">{t('common.apply')}</button>
+        </div>
+      }>
+      {/* A form: Enter applies */}
+      <form id="discount-form" onSubmit={(e) => { e.preventDefault(); apply() }}>
+        <div className="mb-3 flex gap-2">
+          <button type="button" className={kind === 'percent' ? 'chip-on' : 'chip'} aria-pressed={kind === 'percent'} onClick={() => setKind('percent')}>%</button>
+          <button type="button" className={kind === 'amount' ? 'chip-on' : 'chip'} aria-pressed={kind === 'amount'} onClick={() => setKind('amount')}>₹</button>
+        </div>
+        {kind === 'percent' && (
+          <div className="mb-3 grid grid-cols-4 gap-2">
+            {[5, 10, 15, 20].map((p) => (
+              <button key={p} type="button" className={Number(value) === p ? 'btn-primary' : 'btn-secondary'} onClick={() => setValue(String(p))}>{p}%</button>
+            ))}
+          </div>
+        )}
+        <input className="input text-xl" inputMode="decimal" autoFocus value={value} onChange={(e) => setValue(e.target.value)}
+          aria-label={kind === 'percent' ? t('billing.discountPercent') : t('billing.discountAmount')} placeholder={kind === 'percent' ? '10' : '50'} />
+        {off > 0 && (
+          <p className="mt-3 text-lg" aria-live="polite">
+            {t('billing.discountOff', { amount: formatRupees(off) })} · <span className="font-bold">{t('billing.newTotal', { amount: formatRupees(after.total) })}</span>
+          </p>
+        )}
+      </form>
     </Modal>
   )
 }

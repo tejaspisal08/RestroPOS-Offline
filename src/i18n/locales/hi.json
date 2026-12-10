@@ -86,7 +86,11 @@
     "remove": "{{name}} हटाएँ",
     "removed": "{{name}} हटाया गया",
     "cleared": "बिल खाली किया गया",
-    "searchKeys": "आइटम खोजें (/ दबाएँ)"
+    "searchKeys": "आइटम खोजें (/ दबाएँ)",
+    "discountPercent": "छूट प्रतिशत में",
+    "discountAmount": "छूट रुपये में",
+    "discountOff": "{{amount}} की छूट",
+    "newTotal": "नया कुल {{amount}}"
   },
   "pay": {
     "title": "लें",

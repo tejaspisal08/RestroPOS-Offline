@@ -86,7 +86,11 @@
     "remove": "Remove {{name}}",
     "removed": "{{name}} removed",
     "cleared": "Bill cleared",
-    "searchKeys": "Search items (press /)"
+    "searchKeys": "Search items (press /)",
+    "discountPercent": "Discount in percent",
+    "discountAmount": "Discount in rupees",
+    "discountOff": "{{amount}} off",
+    "newTotal": "New total {{amount}}"
   },
   "pay": {
     "title": "Collect",

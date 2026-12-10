@@ -86,7 +86,11 @@
     "remove": "{{name}} काढा",
     "removed": "{{name}} काढले",
     "cleared": "बिल रिकामे केले",
-    "searchKeys": "वस्तू शोधा (/ दाबा)"
+    "searchKeys": "वस्तू शोधा (/ दाबा)",
+    "discountPercent": "सूट टक्क्यांत",
+    "discountAmount": "सूट रुपयांत",
+    "discountOff": "{{amount}} सूट",
+    "newTotal": "नवीन एकूण {{amount}}"
   },
   "pay": {
     "title": "घ्या",

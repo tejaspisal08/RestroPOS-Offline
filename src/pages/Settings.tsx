@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Download, FolderOpen, History, Upload } from 'lucide-react'
 import { cloneElement, useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import type { GstMode, Shop } from '../core/types'
@@ -41,6 +42,11 @@ const SECTIONS = ['language', 'shop', 'billing', 'tables', 'printer', 'backup'] 
 
 export default function Settings({ shop }: { shop: Shop }) {
   const { t, i18n } = useTranslation()
+  // The backup banner links to #backup: open at that section (the router keeps the page in the address's #)
+  const location = useLocation()
+  useEffect(() => {
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [location.hash])
   const [form, setFormState] = useState(() => loadDraft(shop))
   const setForm = (next: ShopForm) => {
     setFormState(next)
