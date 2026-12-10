@@ -169,7 +169,22 @@
     "replace": "Replace",
     "auto": "This device also keeps a daily copy: {{path}}",
     "autoSoon": "This device will keep a daily copy after the first bill.",
-    "openFolder": "Open backup folder"
+    "openFolder": "Open backup folder",
+    "checkPayee": "After this, customer UPI payments will go to: {{upi}}",
+    "noPayee": "This backup has no UPI ID.",
+    "payeeChanged": "This is not the UPI ID set now ({{current}}). Restore only if this UPI ID is yours.",
+    "checkGstin": "GSTIN on bills: {{gstin}}",
+    "onlyYours": "Only restore a backup you saved yourself. A copy of the current data is saved first.",
+    "webFirst": "Only restore a backup you saved yourself. Save a backup of the current data first if you may need it.",
+    "safetyCopy": "A copy of the data from before the restore was saved: {{path}}",
+    "safetyFailed": "Could not save a copy of the current data, so nothing was restored. ({{error}})",
+    "safetyCopyPhone": "A copy of the data from before the restore was saved on this phone. To undo, pick it under \"Copies on this phone\".",
+    "onDevice": "Copies on this phone",
+    "dailyCopy": "{{date}}: daily copy",
+    "beforeRestoreCopy": "{{date}} {{time}}: before a restore",
+    "restoreCopy": "Restore this copy",
+    "oldFolder": "Older versions of this app kept copies in the folder Documents/RestroPOS Backups, where other apps on this phone can read your bills and customers' phone numbers. If that folder is on this phone, delete it with the Files app. This app now keeps its copies where only it can read them.",
+    "oldFolderDone": "Done, or there is no such folder"
   },
   "printer": {
     "title": "Printer",
@@ -191,7 +206,10 @@
     "cut": "Cut the paper after each bill",
     "autoPrint": "Print the bill automatically after payment",
     "test": "Print a test page",
-    "sent": "Sent to the printer"
+    "sent": "Sent to the printer",
+    "port": "Port",
+    "badPort": "Port {{port}} is not a printer port. Thermal printers use 9100 (some use up to 9109): choose one.",
+    "networkAppsOnly": "Network printers work in the Android and Windows apps"
   },
   "reset": {
     "title": "Start a new shop",
@@ -231,5 +249,13 @@
   },
   "app": {
     "pressAgainToExit": "Press back again to exit"
+  },
+  "backupError": {
+    "nothingYet": "Nothing to back up yet",
+    "notBackup": "This is not a RestroPOS backup file",
+    "newer": "This backup is from a newer version of the app. Update the app first.",
+    "incomplete": "The backup file is incomplete",
+    "damaged": "The backup file is damaged (it does not match its checksum)",
+    "badData": "The backup file has data this app would never write ({{field}}). It was not restored."
   }
 }

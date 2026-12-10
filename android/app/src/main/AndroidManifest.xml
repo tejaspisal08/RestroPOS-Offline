@@ -48,6 +48,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
-    <!-- Daily backups to Documents on Android 10 and older -->
+    <!-- Daily backups stay in the app's private storage (src/platform/native.ts), where other
+         apps can't read customers' phone numbers. This permission is only kept on Android 10
+         and older, so that phones which granted it to versions up to 0.2.0 (which saved copies
+         in public Documents) still have it, and moveOldBackups (DevicePlugin.java) can move
+         those copies out. The app never asks for it. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
 </manifest>

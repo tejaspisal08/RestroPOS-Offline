@@ -11,6 +11,9 @@ export function priceLabel(item: Item): string {
   return item.sellBy === 'weight' ? `${r(item.price)}/kg` : r(item.price)
 }
 
+/** The calendar day in India (UTC+5:30) as YYYY-MM-DD, whatever the device's time zone */
+export const istDay = (at: Date): string => new Date(at.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10)
+
 /** Local dates as used by <input type="date"> */
 export const dayInput = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 export const dayStart = (s: string): Date => new Date(`${s}T00:00:00`)

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Files the app may hand to other apps (share sheet). Only the "shared" folder of the
+     app's cache, where shareBackupFile (src/platform/native.ts) puts the backup being sent. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
-    <cache-path name="my_cache_images" path="." />
+    <cache-path name="shared" path="shared/" />
 </paths>

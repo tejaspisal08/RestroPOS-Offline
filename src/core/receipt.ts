@@ -1,6 +1,7 @@
 // Plain-text bill, laid out for a 58 mm (32 columns) or 80 mm (48 columns) thermal
-// printer. The same text goes to WhatsApp/SMS and, in phase 2, to ESC/POS printers
-// over Bluetooth, USB or the network.
+// printer. The same text goes to WhatsApp/SMS and to ESC/POS printers over Bluetooth,
+// USB or the network.
+import { changeDue } from './billing'
 import { formatRupees } from './money'
 import type { Bill, BillLine, Shop } from './types'
 
@@ -82,9 +83,10 @@ export function receiptText(bill: Bill, shop: Shop, width = shop.paperWidth === 
   const modeName: Record<string, string> = { cash: 'Cash', upi: 'UPI', card: 'Card', credit: 'Credit (pay later)' }
   for (const p of bill.payments) out.push(row(modeName[p.mode] ?? p.mode, money(p.amount), width))
   const cash = bill.payments.find((p) => p.mode === 'cash')
-  if (cash && bill.cashTendered && bill.cashTendered > cash.amount) {
+  const change = cash && bill.cashTendered ? changeDue(cash.amount, bill.cashTendered) : null
+  if (bill.cashTendered && change) {
     out.push(row('Cash given', money(bill.cashTendered), width))
-    out.push(row('Change', money(bill.cashTendered - cash.amount), width))
+    out.push(row('Change', money(change), width))
   }
   if (bill.gstMode === 'composition') {
     out.push(rule)

@@ -4,7 +4,7 @@ import { BarChart3, LayoutGrid, ReceiptText, Settings as SettingsIcon, ShoppingB
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { db, getMeta } from './db/db'
-import { autoBackupIfDue } from './platform'
+import { autoBackupIfDue, moveOldBackups } from './platform'
 import { useBackButton } from './platform/useBackButton'
 import Billing, { TableBilling } from './pages/Billing'
 import Bills from './pages/Bills'
@@ -52,7 +52,11 @@ export default function App() {
   // Android/Windows: keep a daily backup copy on the device (checked hourly)
   useEffect(() => {
     const run = () => void autoBackupIfDue().catch((err) => console.warn('Automatic backup failed', err))
-    run()
+    // Android: first move copies older versions left in public Documents (they then count
+    // towards the 30 kept, so the backup after it prunes them like any other)
+    void moveOldBackups()
+      .catch((err) => console.warn('Moving old backups failed', err))
+      .finally(run)
     const id = setInterval(run, 60 * 60 * 1000)
     return () => clearInterval(id)
   }, [])

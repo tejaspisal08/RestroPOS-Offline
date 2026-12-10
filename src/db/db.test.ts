@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { CartLine, Shop } from '../core/types'
-import { exportBackup, readBackup, restoreBackup } from './backup'
+import { backupFileName, exportBackup, readBackup, restoreBackup } from './backup'
 import { billsBetween, cancelBill, saveBill } from './bills'
 import { db, eraseShop, setMeta, useDatabase } from './db'
 import { summarise } from './report'
@@ -99,5 +99,47 @@ describe('backup', () => {
     await expect(readBackup('{"hello":1}')).rejects.toThrow(/not a RestroPOS backup/)
     await expect(readBackup('not json')).rejects.toThrow(/not a RestroPOS backup/)
     await expect(readBackup(JSON.stringify({ ...backup, version: 99 }))).rejects.toThrow(/newer version/)
+  })
+
+  // The checksum has no secret: anyone can edit a file and recompute it. Every field is checked.
+  const resign = async (b: Record<string, unknown>) => {
+    const body = JSON.stringify([b.format, b.version, b.exportedAt, b.shop, b.categories, b.items, b.bills, b.counters, b.tables ?? [], b.openOrders ?? []])
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))
+    return JSON.stringify({ ...b, checksum: [...new Uint8Array(hash)].map((x) => x.toString(16).padStart(2, '0')).join('') })
+  }
+  it('refuses edited files whose fields the app would never write, even with a valid checksum', async () => {
+    await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }] })
+    const b = await exportBackup()
+    const { checksum: _c, ...rest } = b
+    void _c
+    await expect(readBackup(await resign({ ...rest }))).resolves.toBeTruthy()
+    const injected = { ...rest, shop: { ...rest.shop, paperWidth: '58mm auto}</style><img src=x onerror=alert(1)><style>' } }
+    await expect(readBackup(await resign(injected))).rejects.toThrow(/shop\.paperWidth/)
+    await expect(readBackup(await resign({ ...rest, shop: { ...rest.shop, upiId: 'not a upi id' } }))).rejects.toThrow(/shop\.upiId/)
+    await expect(readBackup(await resign({ ...rest, items: [{ ...rest.items[0], price: -100 }] }))).rejects.toThrow(/items\[0\]\.price/)
+    await expect(readBackup(await resign({ ...rest, counters: 'x' }))).rejects.toThrow(/counters/)
+    await expect(readBackup(await resign({ ...rest, bills: [rest.bills[0], rest.bills[0]] }))).rejects.toThrow(/duplicate/)
+  })
+  it('restores its own backups with long text, which the inputs allow', async () => {
+    await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }], customer: { name: 'C'.repeat(800) }, note: 'n'.repeat(3000) })
+    const { checksum: _c, ...rest } = await exportBackup()
+    void _c
+    const long = { ...rest, shop: { ...rest.shop, name: 'S'.repeat(600), address: 'a'.repeat(5000), billFooter: 'f'.repeat(5000) }, tables: [{ id: 't1', name: 'T'.repeat(150), sortOrder: 0 }] }
+    await expect(readBackup(await resign(long))).resolves.toBeTruthy()
+  })
+  it('keeps numbering after the restored bills even if the file’s counters are behind', async () => {
+    await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }], at: new Date('2027-01-05T10:00:00Z') })
+    await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }], at: new Date('2027-01-05T11:00:00Z') })
+    const { checksum: _c, ...rest } = await exportBackup()
+    void _c
+    useDatabase(`test-${++n}-counters`)
+    await restoreBackup(await readBackup(await resign({ ...rest, counters: [] })))
+    const next = await saveBill({ cart: [samosa], payments: [{ mode: 'cash', amount: 6000 }], at: new Date('2027-01-06T10:00:00Z') })
+    expect(next.number).toBe('2627/00003')
+  })
+  it('names files by the day in India, with the day last', async () => {
+    const b = await exportBackup()
+    expect(backupFileName({ ...b, exportedAt: '2026-11-30T20:00:00.000Z' })).toBe('restropos-backup-sharma-sweets-2026-12-01.json')
+    expect(backupFileName({ ...b, exportedAt: '2026-11-30T10:00:00.000Z' }, 'before-restore')).toBe('restropos-backup-sharma-sweets-before-restore-2026-11-30.json')
   })
 })

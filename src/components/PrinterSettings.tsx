@@ -3,7 +3,7 @@ import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 import type { Shop } from '../core/types'
-import { availablePrinterKinds, loadPrinterSettings, platform, printText, savePrinterSettings } from '../platform'
+import { PRINTER_PORTS, availablePrinterKinds, isPrinterPort, loadPrinterSettings, platform, printText, savePrinterSettings } from '../platform'
 import { RestroDevice } from '../platform/native'
 import type { PrinterConfig, PrinterSettings as Settings } from '../platform/types'
 
@@ -59,7 +59,7 @@ export default function PrinterSettings({ shop }: { shop: Shop }) {
   }
 
   const p = s.printer
-  const ready = p.kind === 'dialog' || (p.kind === 'windows' && !!p.deviceName) || (p.kind === 'bluetooth' && !!p.address) || (p.kind === 'network' && !!p.host)
+  const ready = p.kind === 'dialog' || (p.kind === 'windows' && !!p.deviceName) || (p.kind === 'bluetooth' && !!p.address) || (p.kind === 'network' && !!p.host && isPrinterPort(p.port))
 
   return (
     <section className="card space-y-3 p-4">
@@ -92,9 +92,16 @@ export default function PrinterSettings({ shop }: { shop: Shop }) {
       )}
 
       {p.kind === 'network' && (
-        <div className="flex gap-2">
-          <input className="input" inputMode="decimal" placeholder="192.168.1.50" value={p.host} onChange={(e) => update({ ...s, printer: { ...p, host: e.target.value.trim() } })} />
-          <input className="input w-28" inputMode="numeric" value={p.port} onChange={(e) => update({ ...s, printer: { ...p, port: Number(e.target.value.replace(/\D/g, '')) || 9100 } })} />
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <input className="input" inputMode="decimal" placeholder="192.168.1.50" value={p.host} onChange={(e) => update({ ...s, printer: { ...p, host: e.target.value.trim() } })} />
+            {/* A list, not a number box: the apps only print to 9100–9109 */}
+            <select className="input w-32" aria-label={t('printer.port')} value={p.port} onChange={(e) => update({ ...s, printer: { ...p, port: Number(e.target.value) } })}>
+              {!isPrinterPort(p.port) && <option value={p.port} disabled>{p.port}</option>}
+              {PRINTER_PORTS.map((port) => <option key={port} value={port}>{port}</option>)}
+            </select>
+          </div>
+          {!isPrinterPort(p.port) && <p className="text-sm font-semibold text-red-700">{t('printer.badPort', { port: p.port })}</p>}
         </div>
       )}
 

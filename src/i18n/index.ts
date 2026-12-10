@@ -10,7 +10,8 @@ export const LANGUAGES = [
   { code: 'mr', label: 'मराठी' },
 ] as const
 
-const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('restropos-language') : null
+// `window` first: in tests (Node), even looking at localStorage prints a warning
+const saved = typeof window !== 'undefined' ? window.localStorage.getItem('restropos-language') : null
 
 void i18n.use(initReactI18next).init({
   resources: { en: { translation: en }, hi: { translation: hi }, mr: { translation: mr } },
